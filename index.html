@@ -6629,6 +6629,14 @@ function getActiveLEs() {
 // ═══════════════════════════════════════════════════════════════════════
 const BRAND_PAYPAL_EMAIL = 'glasbaetz@hotmail.com';
 
+// Phase 7.19: the payment deadline and what happens when it is missed. One
+// wording for every place a customer is asked to pay from this file: the
+// invoice PDF, the copy-ready payment message and the mailto fallback. The
+// payment request email is built in supabase/functions/send-email/index.ts
+// and repeats the same two sentences - change both files together.
+const PAYMENT_DUE_NOTICE = 'Payment is due via PayPal within three (3) business days of receiving your invoice.';
+const PAYMENT_CANCEL_NOTICE = 'If payment is not received within this time, your order will be cancelled.';
+
 // ═══════════════════════════════════════════════════════════════════════
 // CUSTOMER-FACING CONTACT EMAIL
 // Used in all customer-facing copy (success modals, denied-account messages,
@@ -13096,7 +13104,7 @@ async function renderAdminOrders() {
       _totalsBlock = `Subtotal: €${_sub.toFixed(2)}\n(Shipping & any applicable fees will be added at invoicing.)`;
     }
     const _paymentLine = _pricingSet
-      ? `Your total of €${_final.toFixed(2)} should be paid through PayPal to ${BRAND_PAYPAL_EMAIL}. Please complete payment within three (3) days.\nReference: ${o.order_id || '(pending)'}`
+      ? `Your total of €${_final.toFixed(2)} should be paid through PayPal to ${BRAND_PAYPAL_EMAIL}. ${PAYMENT_DUE_NOTICE} ${PAYMENT_CANCEL_NOTICE}\nReference: ${o.order_id || '(pending)'}`
       : `Payment instructions will be sent once final pricing is confirmed.`;
     const paymentMsg =
 `Hello ${fname || 'there'},
@@ -15386,6 +15394,11 @@ function openAdminCancelModal(orderDbId) {
   if (!modal) return;
   // Reset prior state
   document.getElementById('adminCancelReason').value = '';
+  // Phase 7.19: doAdminCancel disables both buttons and only re-enabled them
+  // when the save failed. After one successful cancellation the dialog for
+  // the next order opened with both buttons dead until the page was reloaded.
+  document.getElementById('adminCancelSendBtn').disabled = false;
+  document.getElementById('adminCancelSkipBtn').disabled = false;
   // Stash the orderDbId on the buttons so doAdminCancel can read it
   document.getElementById('adminCancelSendBtn').dataset.orderId = orderDbId;
   document.getElementById('adminCancelSkipBtn').dataset.orderId = orderDbId;
@@ -15787,6 +15800,9 @@ How to pay:
 Please send payment via PayPal to: ${BRAND_PAYPAL_EMAIL}
 Please include order reference ${orderRef} in the PayPal memo so we can match your payment to your order.
 
+${PAYMENT_DUE_NOTICE}
+${PAYMENT_CANCEL_NOTICE}
+
 If you have any questions, just reply to this email.
 
 — Ivonne and Mr. D`;
@@ -16181,9 +16197,27 @@ async function generateInvoicePdf(orderDbId) {
       5: { halign: 'right', font: 'courier', fontSize: 10 }
     },
     alternateRowStyles: { fillColor: [250, 247, 240] },
-    margin: { left: leftMargin, right: 15 }
+    // Phase 7.19: bottom margin keeps table rows clear of the footer, which is
+    // now drawn on every page.
+    margin: { left: leftMargin, right: 15, bottom: 22 }
   });
   y = doc.lastAutoTable.finalY + 4;
+
+  // Phase 7.19: nothing below the items table used to be page-aware. Only the
+  // table itself could start a new page. On an order of roughly 10 to 16 lines
+  // the totals, the Payment Instructions box and the sign-off were drawn into
+  // the footer or past the bottom of the page and did not print, taking the
+  // payment deadline with them. ensureRoom() moves a block to a fresh page
+  // when it would not fit above the footer.
+  // The footer rule sits 18 mm above the bottom edge. The last text baseline
+  // may come within 1.5 mm of it, which is as close as any invoice that used
+  // to fit on one page ever got, so none of those gains a second page.
+  const pageBottomLimit = doc.internal.pageSize.getHeight() - 19.5;
+  function ensureRoom(neededMm) {
+    if (y + neededMm <= pageBottomLimit) return;
+    doc.addPage();
+    y = 20;
+  }
 
   // Totals block — itemize shipping/tariffs only if non-zero.
   // Phase 6.17: insert a Discount line only when an admin-set discount exists.
@@ -16208,12 +16242,17 @@ async function generateInvoicePdf(orderDbId) {
     doc.text(displayAmount, valX, y + 5, { align: 'right' });
     y += bold ? 9 : 6;
   }
+  // Phase 6.59: G&S fee line - only for Goods & Services orders.
+  const gsFee = computeGsFee(o);
+  // Phase 7.19: the totals block moves to a new page as a whole. 6 mm per
+  // ordinary line, then the rule (3) and the bold Total Due (9), plus slack.
+  const totalsLineCount = 1 + (discountAmt > 0 ? 1 : 0) + (ship > 0 ? 1 : 0)
+    + (tar > 0 ? 1 : 0) + (gsFee > 0 ? 1 : 0);
+  ensureRoom(totalsLineCount * 6 + 14);
   totalLine('Subtotal:', sub);
   if (discountAmt > 0) totalLine(`Discount (${discountPct}%):`, discountAmt, { negative: true });
   if (ship > 0) totalLine('Shipping:', ship);
   if (tar > 0)  totalLine('Tariffs / fees:', tar);
-  // Phase 6.59: G&S fee line — only for Goods & Services orders.
-  const gsFee = computeGsFee(o);
   if (gsFee > 0) totalLine('PayPal G&S fee (5%):', gsFee);
   // rule line before final total
   doc.setDrawColor(...PDF_BRAND.gold);
@@ -16224,6 +16263,7 @@ async function generateInvoicePdf(orderDbId) {
 
   // Admin pricing notes (if any)
   if (o.pricing_notes) {
+    ensureRoom(12);
     y += 3;
     doc.setFont('times', 'italic');
     doc.setFontSize(9);
@@ -16247,6 +16287,14 @@ async function generateInvoicePdf(orderDbId) {
   doc.setFontSize(10);
   const sentence = ` Please remit payment via PayPal to ${BRAND_PAYPAL_EMAIL} for €${final.toFixed(2)}.`;
   const sentenceLines = doc.splitTextToSize(sentence, textWidth);
+  // Phase 7.19: the cancellation notice sits under the due-date line. It is
+  // measured in the font it is drawn in, so a wrap is counted in the box.
+  doc.setFont('times', 'bold');
+  doc.setFontSize(10);
+  // Payment is taken in advance, so a shipped order has been paid. Its invoice
+  // copy keeps the due line it always had but must not threaten cancellation.
+  const noticeLines = o.status === 'shipped'
+    ? [] : doc.splitTextToSize(PAYMENT_CANCEL_NOTICE, textWidth);
   // Heights in mm: title band 10, each wrapped line ~5, email line 6, spacer 2,
   // italic note 5, plus top/bottom padding.
   const topPad = 7;
@@ -16255,7 +16303,15 @@ async function generateInvoicePdf(orderDbId) {
   const emailLineH = 6;
   const spacerH = 2;
   const footnoteH = 5;
-  const contentH = topPad + 3 + sentenceLines.length * lineH + emailLineH + spacerH + footnoteH + bottomPad;
+  // The first notice line fits in the room the box already had under the
+  // due-date line, so the box only grows if the notice wraps. An invoice that
+  // fit on one page before still does.
+  const contentH = topPad + 3 + sentenceLines.length * lineH + emailLineH + spacerH + footnoteH
+    + Math.max(0, noticeLines.length - 1) * lineH + bottomPad;
+  // Phase 7.19: the box and the sign-off under it go to a new page together
+  // rather than being drawn past the bottom of this one. The sign-off's last
+  // baseline is 4 mm gap + 10 mm below the box.
+  ensureRoom(contentH + 4 + 10);
 
   doc.setDrawColor(...PDF_BRAND.gold);
   doc.setLineWidth(0.4);
@@ -16277,11 +16333,22 @@ async function generateInvoicePdf(orderDbId) {
     lineY += lineH;
   });
    // Footnote (italic, muted)
-  // Phase 6.53: payment deadline note matches T&Cs rule 4 (3 days)
+  // Phase 6.53 / 7.19: payment deadline. T&Cs rule 4 still reads "3 days";
+  // the invoice gives three business days, the more lenient of the two.
   doc.setFont('times', 'italic');
   doc.setFontSize(9);
   doc.setTextColor(...PDF_BRAND.muted);
-  doc.text('Payment is due within three (3) days via PayPal.', leftMargin + innerPadX, lineY);
+  doc.text(PAYMENT_DUE_NOTICE, leftMargin + innerPadX, lineY);
+  // Phase 7.19: what happens if the deadline is missed. Bold and in full ink,
+  // not the muted footnote style, so it reads as a notice.
+  lineY += lineH + 1;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(...PDF_BRAND.ink);
+  noticeLines.forEach((ln) => {
+    doc.text(ln, leftMargin + innerPadX, lineY);
+    lineY += lineH;
+  });
 
   y += contentH + 4;
 
@@ -16294,7 +16361,21 @@ async function generateInvoicePdf(orderDbId) {
   doc.setTextColor(...PDF_BRAND.ink);
   doc.text('Gläserne Leidenschaft', leftMargin, y + 10);
 
-  drawPdfFooter(doc);
+  // Phase 7.19: an invoice can now run to a second page, so the footer goes
+  // on every page instead of only the last one.
+  const invoicePageCount = doc.internal.getNumberOfPages();
+  for (let p = 1; p <= invoicePageCount; p++) {
+    doc.setPage(p);
+    drawPdfFooter(doc);
+    // A continuation page names its order, so a page 2 that holds only the
+    // payment box can still be matched to the invoice it belongs to.
+    if (p > 1) {
+      doc.setFont('courier', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(...PDF_BRAND.muted);
+      doc.text(`Invoice ${o.order_id || ''} - page ${p} of ${invoicePageCount}`, rightMargin, 10, { align: 'right' });
+    }
+  }
 
   const filename = `Glaserne-Invoice-${o.order_id || 'order'}.pdf`;
   doc.save(filename);

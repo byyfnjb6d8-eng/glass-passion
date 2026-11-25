@@ -1202,7 +1202,7 @@ async function handlePaymentRequest(
       <strong>glasbaetz@hotmail.com</strong>
     </p>
     <p style="color:${MUTED};font-size:13px">When sending, please include your order reference <strong>${escapeHtml(orderRef)}</strong> in the PayPal memo so we can match your payment to your order.</p>
-    <p style="margin:16px 0;padding:12px 14px;background:#fdf6e3;border-left:3px solid ${GOLD};font-family:Georgia,serif;color:${INK};font-size:14px"><strong>Payment is due within three (3) days via PayPal.</strong></p>
+    <p style="margin:16px 0;padding:12px 14px;background:#fdf6e3;border-left:3px solid ${GOLD};font-family:Georgia,serif;color:${INK};font-size:14px"><strong>Payment is due via PayPal within three (3) business days of receiving your invoice. If payment is not received within this time, your order will be cancelled.</strong></p>
     <p style="margin-top:24px">If you have any questions, reply to this email or write to <a href="mailto:${REPLY_TO}" style="color:${NAVY}">${REPLY_TO}</a>.</p>
     <p style="margin-top:24px">— Ivonne and Mr. D</p>
   `);
@@ -1223,7 +1223,8 @@ How to pay
 Please send payment via PayPal to: glasbaetz@hotmail.com
 Please include order reference ${orderRef} in the PayPal memo.
 
-Payment is due within three (3) days via PayPal.
+Payment is due via PayPal within three (3) business days of receiving your invoice.
+If payment is not received within this time, your order will be cancelled.
 
 Questions? Reply to this email or write to ${REPLY_TO}.
 
