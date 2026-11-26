@@ -5685,6 +5685,43 @@ body.locked > *:not(#constructionGate) { display: none !important; }
   </div>
 </div>
 
+<!-- Phase 7.20 - Edit Order Shipping Address Modal. Each order carries its own
+     address snapshot taken at checkout; profile edits never flow back into
+     existing orders. This modal writes the ORDER's address columns only. The
+     "copy from profile" button fills the fields from the linked account's
+     current address but does not save until the admin confirms. -->
+<div class="modal-bg" id="editOrderAddressModal">
+  <div class="modal" style="text-align:left; max-width:560px; max-height:88vh; overflow-y:auto">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px">
+      <h3 style="margin:0;color:var(--gold-ink)" data-t="eoa_title"></h3>
+      <button onclick="closeEditOrderAddressModal()" style="background:none; border:none; color:var(--cream-dim); font-size:22px; cursor:pointer; padding:0; line-height:1">✕</button>
+    </div>
+    <div class="alert alert-error" id="editOrderAddressError" style="margin-bottom:14px"></div>
+    <div style="padding:10px 12px;background:rgba(42,31,21,0.04);border-left:3px solid var(--line2);margin-bottom:16px;border-radius:4px">
+      <div style="font-size:11px;color:var(--cream-dim);margin-bottom:3px" data-t="eoa_order_label"></div>
+      <div id="editOrderAddressOrderId" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--gold-ink);word-break:break-all"></div>
+      <div id="editOrderAddressCustomer" style="font-size:12px;color:var(--cream-dim);margin-top:4px"></div>
+      <div style="font-size:11px;color:var(--cream-dim);margin-top:8px;line-height:1.5" data-t="eoa_note"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 14px">
+      <div class="field" style="grid-column:1 / -1"><label style="font-size:12px;color:var(--cream-dim);font-weight:300" data-t="ea_address"></label><input type="text" id="eoaAddress" autocomplete="off"></div>
+      <div class="field" style="grid-column:1 / -1"><label style="font-size:12px;color:var(--cream-dim);font-weight:300" data-t="ea_address2"></label><input type="text" id="eoaAddress2" autocomplete="off"></div>
+      <div class="field"><label style="font-size:12px;color:var(--cream-dim);font-weight:300" data-t="ea_city"></label><input type="text" id="eoaCity" autocomplete="off"></div>
+      <div class="field"><label style="font-size:12px;color:var(--cream-dim);font-weight:300" data-t="ea_state"></label><input type="text" id="eoaState" autocomplete="off"></div>
+      <div class="field"><label style="font-size:12px;color:var(--cream-dim);font-weight:300" data-t="ea_postal"></label><input type="text" id="eoaPostal" autocomplete="off"></div>
+      <div class="field"><label style="font-size:12px;color:var(--cream-dim);font-weight:300" data-t="ea_country"></label><input type="text" id="eoaCountry" autocomplete="off"></div>
+      <div class="field"><label style="font-size:12px;color:var(--cream-dim);font-weight:300" data-t="ea_country_code"></label><input type="text" id="eoaCountryCode" autocomplete="off" maxlength="3"></div>
+    </div>
+    <div style="margin-top:14px">
+      <button class="btn btn-outline btn-sm" onclick="copyOrderAddressFromProfile()" id="editOrderAddressCopyBtn" style="font-size:11px" data-t="eoa_copy_profile"></button>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button class="btn btn-ghost btn-sm" onclick="closeEditOrderAddressModal()" style="flex:1" data-t="btn_cancel"></button>
+      <button class="btn btn-success btn-sm" onclick="saveEditOrderAddress()" id="editOrderAddressSaveBtn" style="flex:1" data-t="btn_save"></button>
+    </div>
+  </div>
+</div>
+
 <!-- ═════════════════════════════════════════════════════════════════════
      Phase 6.49c.2 — Standalone Ban Account Modal
      Bans an email without deleting the profile. Sets account status to
@@ -7536,6 +7573,14 @@ const T = {
     ea_email_locked: "Email (used for login) — editing arrives in the next update",
     ea_id_locked: "Account ID (read-only)",
     ea_save_failed: "Save failed: ",
+    eoa_title: "Edit Shipping Address",
+    eoa_edit_btn: "Edit address",
+    eoa_order_label: "Order",
+    eoa_note: "Changes apply to this order only. The invoice, confirmation and customs documents use this address. The customer's profile is not changed.",
+    eoa_copy_profile: "Copy from customer profile",
+    eoa_copy_failed: "Could not read the customer profile: ",
+    eoa_no_profile: "This order is not linked to a website account, so there is no profile to copy from.",
+    eoa_load_failed: "Could not load the order: ",
     bulk_selected: "account(s) selected",
     bulk_processing: "Deleting",
     bulk_failed_count: "deletion(s) failed",
@@ -8965,6 +9010,14 @@ admin_lottery: "Lottery",
     ea_email_locked: "E-Mail (für Login) — Bearbeitung folgt im nächsten Update",
     ea_id_locked: "Konto-ID (schreibgeschützt)",
     ea_save_failed: "Speichern fehlgeschlagen: ",
+    eoa_title: "Lieferadresse bearbeiten",
+    eoa_edit_btn: "Adresse bearbeiten",
+    eoa_order_label: "Bestellung",
+    eoa_note: "Die Änderung gilt nur für diese Bestellung. Rechnung, Bestätigung und Zolldokumente verwenden diese Adresse. Das Kundenprofil bleibt unverändert.",
+    eoa_copy_profile: "Aus Kundenprofil übernehmen",
+    eoa_copy_failed: "Kundenprofil konnte nicht gelesen werden: ",
+    eoa_no_profile: "Diese Bestellung ist mit keinem Website-Konto verknüpft, daher gibt es kein Profil zum Übernehmen.",
+    eoa_load_failed: "Bestellung konnte nicht geladen werden: ",
     bulk_selected: "Konto/Konten ausgewählt",
     bulk_processing: "Wird gelöscht",
     bulk_failed_count: "Löschvorgang/Löschvorgänge fehlgeschlagen",
@@ -13213,6 +13266,9 @@ Ivonne and Mr. D`;
           <div class="admin-details-block">
             <h4>${t('details_shipping')}</h4>
             ${addressHtml}
+            ${hasCapability('can_edit_orders')
+              ? `<div style="margin-top:8px"><button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); openEditOrderAddressModal('${o.id}')" style="font-size:11px">✎ ${escapeHtml(t('eoa_edit_btn'))}</button></div>`
+              : ''}
           </div>
           <div class="admin-details-block">
             <h4>${t('details_payment')}</h4>
@@ -17248,6 +17304,107 @@ async function saveEditAccount() {
   closeEditAccountModal();
   await renderAdminAccounts();
 }
+
+// ── Phase 7.20: edit an order's shipping address ──────────────────────────
+// The order row is the source of truth for everything printed about it, so
+// the fields come from a FRESH read of that row, never from the rendered
+// list: the admin orders table can be minutes old and this form writes back
+// exactly what it displays.
+const _EOA_FIELDS = [
+  ['eoaAddress', 'address'], ['eoaAddress2', 'address_line_2'], ['eoaCity', 'city'],
+  ['eoaState', 'state_region'], ['eoaPostal', 'postal_code'], ['eoaCountry', 'country'],
+  ['eoaCountryCode', 'country_code'],
+];
+let _eoaOrder = null;
+
+function _eoaShowError(msg) {
+  const err = document.getElementById('editOrderAddressError');
+  if (!err) return;
+  err.textContent = msg;
+  err.classList.add('show');
+}
+function _eoaFill(src) {
+  for (const [id, col] of _EOA_FIELDS) {
+    const el = document.getElementById(id);
+    if (el) el.value = (src && src[col] != null) ? src[col] : '';
+  }
+}
+
+async function openEditOrderAddressModal(orderDbId) {
+  if (!sb || !orderDbId) return;
+  if (!requireCapability('can_edit_orders')) return;
+  const modal = document.getElementById('editOrderAddressModal');
+  if (!modal) return;
+  const err = document.getElementById('editOrderAddressError');
+  if (err) { err.classList.remove('show'); err.textContent = ''; }
+  _eoaOrder = null;
+  _eoaFill(null);
+  document.getElementById('editOrderAddressOrderId').textContent = '…';
+  document.getElementById('editOrderAddressCustomer').textContent = '';
+  const copyBtn = document.getElementById('editOrderAddressCopyBtn');
+  if (copyBtn) copyBtn.disabled = true;
+  modal.classList.add('show');
+
+  const { data: o, error } = await sb.from('orders')
+    .select('id, order_id, user_id, first_name, last_name, email, address, address_line_2, city, state_region, postal_code, country, country_code')
+    .eq('id', orderDbId).single();
+  if (error || !o) { _eoaShowError(t('eoa_load_failed') + (error?.message || '')); return; }
+  _eoaOrder = o;
+  document.getElementById('editOrderAddressOrderId').textContent = o.order_id || o.id;
+  const who = [o.first_name, o.last_name].filter(Boolean).join(' ');
+  document.getElementById('editOrderAddressCustomer').textContent = [who, o.email].filter(Boolean).join(' · ');
+  _eoaFill(o);
+  // No linked account means nothing to copy from; keep the button visible but
+  // inert so the admin learns why on click rather than wondering where it went.
+  if (copyBtn) copyBtn.disabled = false;
+  document.getElementById('editOrderAddressSaveBtn').dataset.orderId = o.id;
+}
+function closeEditOrderAddressModal() {
+  const modal = document.getElementById('editOrderAddressModal');
+  if (modal) modal.classList.remove('show');
+  _eoaOrder = null;
+}
+
+// Fills the form from the linked profile's CURRENT address. Does not save:
+// the admin still reviews and clicks Save, so a stale or wrong profile never
+// lands on the order unseen.
+async function copyOrderAddressFromProfile() {
+  if (!sb || !_eoaOrder) return;
+  const err = document.getElementById('editOrderAddressError');
+  if (err) { err.classList.remove('show'); err.textContent = ''; }
+  if (!_eoaOrder.user_id) { _eoaShowError(t('eoa_no_profile')); return; }
+  const btn = document.getElementById('editOrderAddressCopyBtn');
+  if (btn) btn.disabled = true;
+  const { data: p, error } = await sb.from('profiles')
+    .select('address, address_line_2, city, state_region, postal_code, country, country_code')
+    .eq('id', _eoaOrder.user_id).single();
+  if (btn) btn.disabled = false;
+  if (error || !p) { _eoaShowError(t('eoa_copy_failed') + (error?.message || '')); return; }
+  _eoaFill(p);
+}
+
+async function saveEditOrderAddress() {
+  if (!requireCapability('can_edit_orders')) return;
+  const btn = document.getElementById('editOrderAddressSaveBtn');
+  const orderDbId = btn && btn.dataset.orderId;
+  if (!orderDbId || !sb) return;
+  const err = document.getElementById('editOrderAddressError');
+  if (err) { err.classList.remove('show'); err.textContent = ''; }
+  const updates = {};
+  for (const [id, col] of _EOA_FIELDS) {
+    const el = document.getElementById(id);
+    const v = el ? el.value.trim() : '';
+    updates[col] = v === '' ? null : v;
+  }
+  if (updates.country_code) updates.country_code = updates.country_code.toUpperCase();
+  if (btn) btn.disabled = true;
+  const { error } = await sb.from('orders').update(updates).eq('id', orderDbId);
+  if (btn) btn.disabled = false;
+  if (error) { _eoaShowError(t('ea_save_failed') + (error.message || '')); return; }
+  closeEditOrderAddressModal();
+  await renderAdminOrders();
+}
+
 function openDeleteAccountModal(userId, email, name) {
   if (!requireCapability('can_manage_members')) return;  // Phase 7.16
   const modal = document.getElementById('deleteAccountModal');
