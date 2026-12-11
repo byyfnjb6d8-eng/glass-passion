@@ -103,7 +103,8 @@
 
       var html =
         '<h1>Your order'+(name? ', '+esc(name):'')+'</h1>' +
-        '<p><span class="status">Approved</span></p>' +
+        // Phase 7.21: the link stays live once the order is marked paid.
+        '<p><span class="status">'+(o.status === 'paid' ? 'Paid' : 'Approved')+'</span></p>' +
         '<p class="meta">Order reference</p>' +
         '<div class="ref">'+esc(o.order_id||'')+'</div>' +
         (dateStr ? '<p class="meta">Placed on '+esc(dateStr)+'</p>' : '') +
@@ -114,8 +115,11 @@
         (o.fedex_account ? '<p class="meta"><strong>FedEx customer number:</strong> '+esc(o.fedex_account)+'</p>' : '') +
         '<table><thead><tr><th>Item</th><th style="text-align:center">Qty</th></tr></thead>' +
         '<tbody>'+rows+'</tbody></table>' +
-        '<div class="note">This is a read-only copy of your approved order. ' +
-        'An invoice will be sent to your registered PayPal email once your order is completed and ready to ship.</div>' +
+        (o.status === 'paid'
+          ? '<div class="note">This is a read-only copy of your order. ' +
+            'We have received your payment. Thank you.</div>'
+          : '<div class="note">This is a read-only copy of your approved order. ' +
+            'An invoice will be sent to your registered PayPal email once your order is completed and ready to ship.</div>') +
         '<p style="margin-top:20px">— Ivonne and Mr. D</p>';
       document.getElementById('content').innerHTML = html;
     }

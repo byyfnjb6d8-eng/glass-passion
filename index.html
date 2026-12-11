@@ -1029,6 +1029,8 @@ body::before {
 .status-approved { background: rgba(30,77,48,0.15); color: #2a5535; border: 1px solid rgba(30,77,48,0.3); }
 .status-denied { background: rgba(139,42,42,0.12); color: #8b2a2a; border: 1px solid rgba(139,42,42,0.3); }
 .status-shipped { background: rgba(70,130,180,0.12); color: #2a5578; border: 1px solid rgba(70,130,180,0.3); }
+/* Phase 7.21: paid - teal, between approved's green and shipped's blue */
+.status-paid { background: rgba(32,128,120,0.12); color: #1f6b64; border: 1px solid rgba(32,128,120,0.3); }
 .status-cancelled { background: rgba(138,120,101,0.12); color: #8a7865; border: 1px solid rgba(138,120,101,0.3); }
 /* Phase 6.27: waitlisted — a soft amber/orange tone, distinct from pending's gold */
 .status-waitlisted { background: rgba(180,110,50,0.12); color: #a8642a; border: 1px solid rgba(180,110,50,0.3); }
@@ -3431,6 +3433,7 @@ body.pre-launch-mode .product-table tbody tr:hover { background: inherit; }
 }
 #adminReports .prod-tile.tile-pending     { border-left-color: #c98a4c; }
 #adminReports .prod-tile.tile-approved    { border-left-color: #4c8c5c; }
+#adminReports .prod-tile.tile-paid        { border-left-color: #3f9c94; }
 #adminReports .prod-tile.tile-waitlisted  { border-left-color: #7c7ca8; }
 #adminReports .prod-tile.tile-shipped     { border-left-color: #4c7ec9; }
 #adminReports .prod-tile-label {
@@ -6492,11 +6495,11 @@ function applyPreLaunchGate() {
 // (product_set_member_count snapshot) — NOT effectiveCapCount, which is
 // for per-user caps. Singletons count as 1.
 //
-// "Live" statuses included: pending, approved, shipped.
+// "Live" statuses included: pending, approved, paid, shipped.
 // Excluded: cancelled (gone), waitlisted (manual deferral, not in
 // production yet — Mr. D may revisit later).
 // ═══════════════════════════════════════════════════════════════════════
-const GLOBAL_CAP_LIVE_STATUSES = ['pending', 'approved', 'shipped'];
+const GLOBAL_CAP_LIVE_STATUSES = ['pending', 'approved', 'paid', 'shipped'];
 
 // Count ornaments in a list of order_item rows. Used both server-side
 // (running total) and client-side (single-order count for the submit-time
@@ -8480,6 +8483,7 @@ admin_vault_preview_unavailable: 'Preview not available for this file type.',
   admin_reports_section_dashboard_help: 'Click a tile to filter the inventory report below by that status. Click the same tile again to clear the filter.',
   admin_reports_tile_pending: 'Pending',
   admin_reports_tile_approved: 'Approved',
+  admin_reports_tile_paid: 'Paid',
   admin_reports_tile_waitlisted: 'Waitlisted',
   admin_reports_tile_shipped: 'Shipped',
   admin_reports_tile_ornaments: 'ornaments',
@@ -8508,11 +8512,12 @@ admin_vault_preview_unavailable: 'Preview not available for this file type.',
   admin_reports_col_total_ordered: 'Total Ordered',
   // Phase 7.9: units still to make, derived from order status
   admin_reports_col_remaining: 'To Make',
-  admin_reports_col_remaining_hint: 'Units still to make: pending plus approved. Shipped units count as made. Waitlisted and cancelled are not counted. Note this tracks orders not yet sent, not whether the ornament has been blown.',
+  admin_reports_col_remaining_hint: 'Units still to make: pending plus approved plus paid. Shipped units count as made. Waitlisted and cancelled are not counted. Note this tracks orders not yet sent, not whether the ornament has been blown.',
   admin_reports_col_shipped: 'Shipped',
     // Phase 6.47a: per-status columns
     admin_reports_col_pending: 'Pending',
     admin_reports_col_approved: 'Approved',
+    admin_reports_col_paid: 'Paid',
     admin_reports_col_waitlisted: 'Waitlisted',
   admin_reports_col_in_flight: 'In Flight',
   admin_reports_col_cancelled: 'Cancelled',
@@ -8814,6 +8819,7 @@ admin_lottery: "Lottery",
     btn_approve: "Approve", btn_deny: "Deny",
     flag_email: "⚠ Similar email", flag_address: "⚠ Same address",
     status_pending: "Pending", status_approved: "Approved", status_denied: "Denied",
+    status_paid: "Paid",
     status_shipped: "Shipped", status_cancelled: "Cancelled",
     // Phase 7.8: orders table grouped into a section per status
     admin_orders_group_toggle_hint: "Click to collapse or expand this section",
@@ -9865,6 +9871,7 @@ admin_vault_preview_unavailable: 'Vorschau für diesen Dateityp nicht verfügbar
   admin_reports_section_dashboard_help: 'Klicken Sie auf eine Kachel, um den Bestandsbericht unten nach diesem Status zu filtern. Erneuter Klick auf dieselbe Kachel hebt den Filter auf.',
   admin_reports_tile_pending: 'Ausstehend',
   admin_reports_tile_approved: 'Genehmigt',
+  admin_reports_tile_paid: 'Bezahlt',
   admin_reports_tile_waitlisted: 'Warteliste',
   admin_reports_tile_shipped: 'Versendet',
   admin_reports_tile_ornaments: 'Ornamente',
@@ -9893,11 +9900,12 @@ admin_vault_preview_unavailable: 'Vorschau für diesen Dateityp nicht verfügbar
   admin_reports_col_total_ordered: 'Bestellt gesamt',
   // Phase 7.9: noch zu fertigende Stueck, aus dem Bestellstatus abgeleitet
   admin_reports_col_remaining: 'Zu fertigen',
-  admin_reports_col_remaining_hint: 'Noch zu fertigende Stueck: ausstehend plus aktiviert. Versendete gelten als gefertigt. Warteliste und stornierte zaehlen nicht. Hinweis: dies erfasst noch nicht versandte Bestellungen, nicht ob das Ornament bereits geblasen wurde.',
+  admin_reports_col_remaining_hint: 'Noch zu fertigende Stueck: ausstehend plus aktiviert plus bezahlt. Versendete gelten als gefertigt. Warteliste und stornierte zaehlen nicht. Hinweis: dies erfasst noch nicht versandte Bestellungen, nicht ob das Ornament bereits geblasen wurde.',
   admin_reports_col_shipped: 'Versendet',
     // Phase 6.47a: Spalten pro Status
     admin_reports_col_pending: 'Ausstehend',
     admin_reports_col_approved: 'Genehmigt',
+    admin_reports_col_paid: 'Bezahlt',
     admin_reports_col_waitlisted: 'Warteliste',
   admin_reports_col_in_flight: 'Unterwegs',
   admin_reports_col_cancelled: 'Storniert',
@@ -10235,6 +10243,7 @@ admin_lottery: "Verlosung",
     btn_approve: "Aktivieren", btn_deny: "Ablehnen",
     flag_email: "⚠ Ähnliche E-Mail", flag_address: "⚠ Gleiche Adresse",
     status_pending: "Ausstehend", status_approved: "Aktiviert", status_denied: "Abgelehnt",
+    status_paid: "Bezahlt",
     status_shipped: "Versendet", status_cancelled: "Storniert",
     // Phase 7.8: Bestelltabelle nach Status in Abschnitte gruppiert
     admin_orders_group_toggle_hint: "Klicken, um diesen Abschnitt ein- oder auszuklappen",
@@ -10342,7 +10351,7 @@ let adminOrderSort = { col: 'order_id', dir: 'asc' };
 // Cancelled starts collapsed; once the admin opens it, it stays open for the
 // rest of the session.
 // ═══════════════════════════════════════════════════════════════════════
-const ADMIN_ORDER_STATUS_ORDER = ['pending', 'approved', 'shipped', 'waitlisted', 'cancelled'];
+const ADMIN_ORDER_STATUS_ORDER = ['pending', 'approved', 'paid', 'shipped', 'waitlisted', 'cancelled'];
 let adminOrderGroupCollapsed = { cancelled: true };
 let adminOrderSearchQuery = '';
 
@@ -10544,7 +10553,7 @@ async function loadOrnamentSoldCounts() {
     .from('order_items')
     .select('product_id, quantity, orders!inner(status, placed_with_unlimited_access)')
     .eq('season', '2026')
-    .in('orders.status', ['pending', 'approved', 'shipped']);
+    .in('orders.status', ['pending', 'approved', 'paid', 'shipped']);
   if (error) { console.warn('sold-count query failed:', error); return; }
   (data || []).forEach(r => {
     // Unlimited-access members bypass the caps, so their orders must NOT
@@ -13116,7 +13125,8 @@ async function renderAdminOrders() {
     const email = o.email || '—';
     const currentStatus = o.status || 'pending';
     // Phase 6.27: include 'waitlisted' in admin status options
-    const statusOptions = ['pending','approved','shipped','waitlisted','cancelled']
+    // Phase 7.21: 'paid' sits between approved and shipped
+    const statusOptions = ['pending','approved','paid','shipped','waitlisted','cancelled']
       .map(s => `<option value="${s}"${s===currentStatus?' selected':''}>${t('status_'+s)||s}</option>`)
       .join('');
 
@@ -13175,7 +13185,7 @@ ${_paymentLine}
 Kind regards,
 Ivonne and Mr. D`;
 
-    const canEditItems = hasCapability('can_edit_orders') && (o.status === 'pending' || o.status === 'approved' || o.status === 'waitlisted');
+    const canEditItems = hasCapability('can_edit_orders') && (o.status === 'pending' || o.status === 'approved' || o.status === 'paid' || o.status === 'waitlisted');
     // Phase 6.27: line item detail table for the expanded view
     const lineItemRows = (o.order_items || []).map(i => {
       const r = resolveOrderItem(i);
@@ -13210,7 +13220,7 @@ Ivonne and Mr. D`;
     }).join('');
     // Phase 6.29: "Add Gift Item" button below the table — only when order
     // is in a state where adding makes sense (not cancelled/shipped).
-    const giftAddBtnHtml = (o.status === 'pending' || o.status === 'approved' || o.status === 'waitlisted')
+    const giftAddBtnHtml = (o.status === 'pending' || o.status === 'approved' || o.status === 'paid' || o.status === 'waitlisted')
       ? `<div style="margin-top:8px"><button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); openGiftModal('${o.id}','${escapeHtml(o.order_id || '')}')" style="font-size:11px">${t('add_gift_btn')}</button></div>`
       : '';
     const addItemBtnHtml = canEditItems
@@ -13731,6 +13741,10 @@ async function adminSetOrderStatus(orderDbId, newStatus) {
     return;
   }
   await renderAdminOrders();
+  // Phase 7.21: marking an order paid is bookkeeping and sends nothing. The
+  // send-email function has no wording for 'paid' and would fall back to its
+  // "your order is back in pending status" text, which is wrong here.
+  if (newStatus === 'paid') return;
   // Phase 3b: notify customer of the status change
   sendEmailNotification('order_status_changed', { orderId: orderDbId });
 }
@@ -15563,10 +15577,10 @@ function computeOrderFinalTotal(o) {
 }
 
 // Is the invoice PDF available for this order?
-// Business rule: status must be approved or shipped, AND admin must have set pricing.
+// Business rule: status must be approved, paid or shipped, AND admin must have set pricing.
 function isInvoiceAvailable(o) {
   if (!o) return false;
-  if (o.status !== 'approved' && o.status !== 'shipped') return false;
+  if (o.status !== 'approved' && o.status !== 'paid' && o.status !== 'shipped') return false;
   // Admin must have set at least shipping_cost_euros (can be 0 explicitly).
   // A null shipping cost means admin hasn't reviewed pricing yet.
   return o.shipping_cost_euros != null;
@@ -15575,13 +15589,13 @@ function isInvoiceAvailable(o) {
 // Explain why the invoice isn't yet available, for tooltip + alert text.
 function invoiceUnavailableReason(o) {
   if (!o) return 'Order data unavailable.';
-  const isApprovedOrShipped = o.status === 'approved' || o.status === 'shipped';
+  const isApprovedOrShipped = o.status === 'approved' || o.status === 'paid' || o.status === 'shipped';
   const pricingSet = o.shipping_cost_euros != null;
   if (!isApprovedOrShipped && !pricingSet) {
-    return 'Invoice requires the order to be Approved or Shipped, and admin must set shipping cost.';
+    return 'Invoice requires the order to be Approved, Paid or Shipped, and admin must set shipping cost.';
   }
   if (!isApprovedOrShipped) {
-    return 'Invoice requires the order to be Approved or Shipped. Current status: ' + (o.status || 'pending') + '.';
+    return 'Invoice requires the order to be Approved, Paid or Shipped. Current status: ' + (o.status || 'pending') + '.';
   }
   if (!pricingSet) {
     return 'Invoice requires admin to set the shipping cost first.';
@@ -16349,7 +16363,8 @@ async function generateInvoicePdf(orderDbId) {
   doc.setFontSize(10);
   // Payment is taken in advance, so a shipped order has been paid. Its invoice
   // copy keeps the due line it always had but must not threaten cancellation.
-  const noticeLines = o.status === 'shipped'
+  // Phase 7.21: the same goes for an order explicitly marked paid.
+  const noticeLines = (o.status === 'shipped' || o.status === 'paid')
     ? [] : doc.splitTextToSize(PAYMENT_CANCEL_NOTICE, textWidth);
   // Heights in mm: title band 10, each wrapped line ~5, email line 6, spacer 2,
   // italic note 5, plus top/bottom padding.
@@ -21848,6 +21863,7 @@ function _adminReportsRenderDashboard() {
   const t1 = {
     pending:    rows.reduce((s, r) => s + (r.pending || 0), 0),
     approved:   rows.reduce((s, r) => s + (r.approved || 0), 0),
+    paid:       rows.reduce((s, r) => s + (r.paid || 0), 0),
     waitlisted: rows.reduce((s, r) => s + (r.waitlisted || 0), 0),
     shipped:    rows.reduce((s, r) => s + (r.shipped || 0), 0),
   };
@@ -21902,6 +21918,7 @@ function _adminReportsRenderDashboard() {
   el.innerHTML =
     tile('pending', t1.pending) +
     tile('approved', t1.approved) +
+    tile('paid', t1.paid) +
     tile('waitlisted', t1.waitlisted) +
     tile('shipped', t1.shipped) +
     setsTile;
@@ -21975,14 +21992,17 @@ async function _adminReportsRenderGlobalCapTile() {
 // ═══════════════════════════════════════════════════════════════════════
 // Phase 7.9: "Remaining to make" per ornament.
 // ═══════════════════════════════════════════════════════════════════════
-// Committed demand is pending + approved + shipped. Waitlisted is excluded
+// Committed demand is pending + approved + paid + shipped. Waitlisted is excluded
 // because those orders may never be fulfilled, and cancelled is excluded
 // outright. This matches how loadOrnamentSoldCounts already defines demand
 // for the ornament caps, so the two figures agree.
 //
 // Production is derived, not recorded: the only signal the app has that an
 // ornament is finished is that its order shipped. So produced = shipped, and
-// the two shipped terms cancel, leaving pending + approved.
+// the two shipped terms cancel, leaving pending + approved + paid.
+// Phase 7.21: paid is an order that has been paid for but not sent, so it is
+// still to make. r.paid and r.gift_paid_units come from
+// backups/phase7.21-paid-status.sql.
 //
 // The subtraction is written out in full rather than collapsed, because the
 // definition of demand is the thing most likely to change (e.g. if waitlisted
@@ -22007,8 +22027,8 @@ async function _adminReportsRenderGlobalCapTile() {
 // the columns are simply absent and gifts contribute nothing, exactly as
 // today. Once the views are replaced, the figure picks them up on its own.
 function reportRemainingToMake(r) {
-  const giftDemand = (r.gift_pending_units || 0) + (r.gift_approved_units || 0);
-  const demand   = (r.pending || 0) + (r.approved || 0) + (r.shipped || 0) + giftDemand;
+  const giftDemand = (r.gift_pending_units || 0) + (r.gift_approved_units || 0) + (r.gift_paid_units || 0);
+  const demand   = (r.pending || 0) + (r.approved || 0) + (r.paid || 0) + (r.shipped || 0) + giftDemand;
   const produced = (r.shipped || 0);
   return Math.max(0, demand - produced);
 }
@@ -22043,6 +22063,7 @@ function _adminReportsRenderInventoryTable() {
     remaining: filteredRows.reduce((s, r) => s + reportRemainingToMake(r), 0),
     pending: filteredRows.reduce((s, r) => s + (r.pending || 0), 0),
     approved: filteredRows.reduce((s, r) => s + (r.approved || 0), 0),
+    paid: filteredRows.reduce((s, r) => s + (r.paid || 0), 0),
     waitlisted: filteredRows.reduce((s, r) => s + (r.waitlisted || 0), 0),
     shipped: filteredRows.reduce((s, r) => s + (r.shipped || 0), 0),
     cancelled: filteredRows.reduce((s, r) => s + (r.cancelled || 0), 0),
@@ -22065,6 +22086,7 @@ function _adminReportsRenderInventoryTable() {
     <th class="num-col report-remaining-col" data-t="admin_reports_col_remaining" title="${escapeHtml(t('admin_reports_col_remaining_hint'))}"></th>
     <th class="num-col" data-t="admin_reports_col_pending"></th>
     <th class="num-col" data-t="admin_reports_col_approved"></th>
+    <th class="num-col" data-t="admin_reports_col_paid"></th>
     <th class="num-col" data-t="admin_reports_col_waitlisted"></th>
     <th class="num-col" data-t="admin_reports_col_shipped"></th>
     <th class="num-col" data-t="admin_reports_col_gifts"></th>
@@ -22083,6 +22105,7 @@ function _adminReportsRenderInventoryTable() {
     <td class="num-col report-remaining-col">${totals.remaining}</td>
     <td class="num-col">${totals.pending}</td>
     <td class="num-col">${totals.approved}</td>
+    <td class="num-col">${totals.paid}</td>
     <td class="num-col">${totals.waitlisted}</td>
     <td class="num-col">${totals.shipped}</td>
     <td class="num-col">${totals.gifts}</td>
@@ -22102,6 +22125,7 @@ function _adminReportsRenderInventoryTable() {
       <td class="num-col report-remaining-col">${reportRemainingToMake(r)}</td>
       <td class="num-col">${r.pending || 0}</td>
       <td class="num-col">${r.approved || 0}</td>
+      <td class="num-col">${r.paid || 0}</td>
       <td class="num-col">${r.waitlisted || 0}</td>
       <td class="num-col">${r.shipped || 0}</td>
       <td class="num-col">${r.gifts || 0}</td>
@@ -22133,6 +22157,7 @@ function _adminReportsRenderUnlimitedInventory() {
       const sums = {
         pending: rows.reduce((s, r) => s + (r.pending || 0), 0),
         approved: rows.reduce((s, r) => s + (r.approved || 0), 0),
+        paid: rows.reduce((s, r) => s + (r.paid || 0), 0),
         waitlisted: rows.reduce((s, r) => s + (r.waitlisted || 0), 0),
         shipped: rows.reduce((s, r) => s + (r.shipped || 0), 0),
       };
@@ -22143,6 +22168,7 @@ function _adminReportsRenderUnlimitedInventory() {
           <div class="prod-tile-unit">${unit}</div>
         </div>`;
       dash.innerHTML = tile('pending', sums.pending) + tile('approved', sums.approved) +
+        tile('paid', sums.paid) +
         tile('waitlisted', sums.waitlisted) + tile('shipped', sums.shipped);
     }
   }
@@ -22158,6 +22184,7 @@ function _adminReportsRenderUnlimitedInventory() {
         remaining: rows.reduce((s, r) => s + reportRemainingToMake(r), 0),   // Phase 7.9
         pending: rows.reduce((s, r) => s + (r.pending || 0), 0),
         approved: rows.reduce((s, r) => s + (r.approved || 0), 0),
+        paid: rows.reduce((s, r) => s + (r.paid || 0), 0),
         waitlisted: rows.reduce((s, r) => s + (r.waitlisted || 0), 0),
         shipped: rows.reduce((s, r) => s + (r.shipped || 0), 0),
         cancelled: rows.reduce((s, r) => s + (r.cancelled || 0), 0),
@@ -22178,6 +22205,7 @@ function _adminReportsRenderUnlimitedInventory() {
         <th class="num-col report-remaining-col" data-t="admin_reports_col_remaining" title="${escapeHtml(t('admin_reports_col_remaining_hint'))}"></th>
         <th class="num-col" data-t="admin_reports_col_pending"></th>
         <th class="num-col" data-t="admin_reports_col_approved"></th>
+        <th class="num-col" data-t="admin_reports_col_paid"></th>
         <th class="num-col" data-t="admin_reports_col_waitlisted"></th>
         <th class="num-col" data-t="admin_reports_col_shipped"></th>
         <th class="num-col" data-t="admin_reports_col_gifts"></th>
@@ -22190,6 +22218,7 @@ function _adminReportsRenderUnlimitedInventory() {
         <td class="num-col report-remaining-col">${totals.remaining}</td>
         <td class="num-col">${totals.pending}</td>
         <td class="num-col">${totals.approved}</td>
+        <td class="num-col">${totals.paid}</td>
         <td class="num-col">${totals.waitlisted}</td>
         <td class="num-col">${totals.shipped}</td>
         <td class="num-col">${totals.gifts}</td>
@@ -22208,6 +22237,7 @@ function _adminReportsRenderUnlimitedInventory() {
           <td class="num-col report-remaining-col">${reportRemainingToMake(r)}</td>
           <td class="num-col">${r.pending || 0}</td>
           <td class="num-col">${r.approved || 0}</td>
+          <td class="num-col">${r.paid || 0}</td>
           <td class="num-col">${r.waitlisted || 0}</td>
           <td class="num-col">${r.shipped || 0}</td>
           <td class="num-col">${r.gifts || 0}</td>
@@ -22237,7 +22267,7 @@ function adminReportsExportInventoryCsv() {
 
   // Phase 6.47a: per-status columns in CSV export
   const headers = ['SKU', 'Name', 'Style', 'Color', 'Is Set', 'Set Size',
-    'Total Ordered', 'Remaining To Make', 'Pending', 'Approved', 'Waitlisted', 'Shipped', 'Gifts'];
+    'Total Ordered', 'Remaining To Make', 'Pending', 'Approved', 'Paid', 'Waitlisted', 'Shipped', 'Gifts'];
   if (includeCancelled) headers.push('Cancelled');
   headers.push('Order Count');
 
@@ -22254,6 +22284,7 @@ function adminReportsExportInventoryCsv() {
       q(reportRemainingToMake(r)),
       q(r.pending || 0),
       q(r.approved || 0),
+      q(r.paid || 0),
       q(r.waitlisted || 0),
       q(r.shipped || 0),
       q(r.gifts || 0),
@@ -22297,6 +22328,7 @@ function adminReportsExportInventoryPdf() {
     remaining: rows.reduce((s, r) => s + reportRemainingToMake(r), 0),   // Phase 7.9
     pending: rows.reduce((s, r) => s + (r.pending || 0), 0),
     approved: rows.reduce((s, r) => s + (r.approved || 0), 0),
+    paid: rows.reduce((s, r) => s + (r.paid || 0), 0),
     waitlisted: rows.reduce((s, r) => s + (r.waitlisted || 0), 0),
     shipped: rows.reduce((s, r) => s + (r.shipped || 0), 0),
     cancelled: rows.reduce((s, r) => s + (r.cancelled || 0), 0),
@@ -22305,7 +22337,7 @@ function adminReportsExportInventoryPdf() {
   };
 
   const head = [['SKU', 'Name', 'Style', 'Color', 'Set?', 'Size',
-    'Ordered', 'To Make', 'Pending', 'Approved', 'Waitlisted', 'Shipped', 'Gifts']];
+    'Ordered', 'To Make', 'Pending', 'Approved', 'Paid', 'Waitlisted', 'Shipped', 'Gifts']];
   if (includeCancelled) head[0].push('Cancelled');
   head[0].push('# Orders');
 
@@ -22316,6 +22348,7 @@ function adminReportsExportInventoryPdf() {
     String(totals.remaining),
     String(totals.pending),
     String(totals.approved),
+    String(totals.paid),
     String(totals.waitlisted),
     String(totals.shipped),
     String(totals.gifts),
@@ -22336,6 +22369,7 @@ function adminReportsExportInventoryPdf() {
       String(reportRemainingToMake(r)),
       String(r.pending || 0),
       String(r.approved || 0),
+      String(r.paid || 0),
       String(r.waitlisted || 0),
       String(r.shipped || 0),
       String(r.gifts || 0),
