@@ -4308,7 +4308,6 @@ body.pre-launch-mode .product-table tbody tr:hover { background: inherit; }
   border-bottom: 1px solid rgba(176,141,64,0.35);
   cursor: pointer; user-select: none;
 }
-#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-group-row:hover > td { background: rgba(201,168,76,0.28); }
 #adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-group-row.open .admin-expand-chevron { transform: rotate(90deg); }
 .admin-group-count {
   font-family: 'DM Mono', monospace;
@@ -4316,14 +4315,57 @@ body.pre-launch-mode .product-table tbody tr:hover { background: inherit; }
   color: var(--cream-dim);
 }
 
-/* Phase 7.22: the Being Packaged section stands out from the gold bands, and
-   says on its own header that customers do not see it. */
-#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-group-row[data-group="packaging"] > td { background: rgba(92,61,140,0.14); color: #4a3070; border-bottom-color: rgba(92,61,140,0.35); }
-#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-group-row[data-group="packaging"]:hover > td { background: rgba(92,61,140,0.22); }
-#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-group-row[data-group="packaging"] .admin-expand-chevron { color: #4a3070; }
+/* Phase 7.23: each status has one colour, used by its filter chip, its section
+   band and its dropdown. Listed once here as variables. */
+#adminOrders [data-ao="pending"]   { --ao-fg: #6e5720; --ao-bg: #f8f1dc; --ao-bd: #d9c68f; }
+#adminOrders [data-ao="approved"]  { --ao-fg: #2a5535; --ao-bg: #e3ebe4; --ao-bd: #a9c0af; }
+#adminOrders [data-ao="paid"]      { --ao-fg: #1a5d57; --ao-bg: #e0eeec; --ao-bd: #9cc5c0; }
+#adminOrders [data-ao="packaging"] { --ao-fg: #4a3070; --ao-bg: #ece5f5; --ao-bd: #b7a3d3; }
+#adminOrders [data-ao="shipped"]   { --ao-fg: #2a5578; --ao-bg: #e6eef5; --ao-bd: #a5c0d6; }
+#adminOrders [data-ao="cancelled"] { --ao-fg: #7a2323; --ao-bg: #f3e4e4; --ao-bd: #d3a9a9; }
+#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-group-row > td { background: var(--ao-bg, rgba(201,168,76,0.18)); color: var(--ao-fg, var(--gold-ink)); border-bottom-color: var(--ao-bd, rgba(176,141,64,0.35)); }
+#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-group-row:hover > td { background: var(--ao-bd, rgba(201,168,76,0.28)); }
+#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-group-row .admin-expand-chevron { color: inherit; }
+/* Named twice on purpose: it has to outrank the zebra, hover and cancelled rules. */
+#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-row-expandable.ao-selected.ao-selected > td { background: #f3edf9; }
+#adminOrders .admin-status-select { width: 100%; min-width: 132px; min-height: 36px; padding: 6px 8px; background: var(--ao-bg, var(--surface2)); color: var(--ao-fg, var(--cream)); border: 1px solid var(--ao-bd, var(--line2)); border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
 .packaging-admin-note { float: right; font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; }
-.packaging-pay { margin-top: 6px; font-family: 'DM Mono', monospace; font-size: 11px; line-height: 1.5; }
-.packaging-pay button { padding: 4px 0; background: none; border: 0; color: var(--gold-ink); font: inherit; text-decoration: underline; cursor: pointer; }
+/* Tick boxes: the label fills the cell, so the target is bigger than the box. */
+#adminOrders th.ao-tick-col { width: 40px; }
+#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr > td.ao-tick-cell { padding: 0; width: 40px; }
+.ao-tick { display: flex; align-items: center; justify-content: center; min-height: 40px; cursor: pointer; }
+.ao-tick input { width: 18px; height: 18px; margin: 0; accent-color: #5b3f82; cursor: pointer; }
+.ao-cell { font-family: 'DM Mono', monospace; font-size: 11px; line-height: 1.5; }
+.ao-cell button, .ao-link { padding: 4px 0; background: none; border: 0; color: var(--gold-ink); font: inherit; text-decoration: underline; cursor: pointer; }
+.ao-good { color: #1f5f45; } .ao-bad { color: #8b2a2a; } .ao-warn { color: #7a4a12; }
+/* Filter chips */
+.ao-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.ao-chip { min-height: 38px; padding: 0 16px; border-radius: 20px; border: 1px solid #b9ad94; background: var(--surface); color: #5a4a3a; font-family: 'DM Mono', monospace; font-size: 12px; cursor: pointer; }
+.ao-chip[aria-pressed="true"] { background: var(--ao-bg, var(--surface2)); color: var(--ao-fg, var(--cream)); border-color: var(--ao-fg, var(--gold-ink)); }
+/* Selection bar. It sticks under the top bar once something is ticked, and the
+   table header moves down by its height (--ao-bar, set in script) so the two
+   never sit on top of each other. */
+.ao-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 14px; border-radius: 4px; background: var(--chrome); color: #faf6ea; font-size: 16px; }
+.ao-bar.ao-active { position: sticky; top: 64px; z-index: 6; }
+#adminOrders.ao-has-selection .admin-table:not(.admin-line-items-table) > thead th { top: calc(64px + var(--ao-bar, 0px)); }
+.ao-bar-count { margin-right: auto; font-weight: 600; }
+.ao-bar button { min-height: 38px; padding: 0 16px; border-radius: 4px; border: 1px solid #d8ccb4; background: transparent; color: #faf6ea; font-family: 'DM Mono', monospace; font-size: 12px; cursor: pointer; }
+.ao-bar button.ao-primary { background: #e0c06a; border-color: #e0c06a; color: #1a1510; }
+.ao-bar button.ao-clear { border: 0; padding: 0 8px; text-decoration: underline; }
+.ao-bar button:disabled { opacity: 0.5; cursor: default; }
+/* Tablet and phone: ten columns no longer fit, so the table scrolls sideways
+   instead of cutting off the Status column. A sideways-scrolling box becomes
+   the sticky header's frame, where a top offset can push the header over the
+   first rows, so the header and the bar both stay put here. */
+@media (max-width: 1000px) {
+  #adminOrders .admin-table-wrap { overflow-x: auto; }
+  #adminOrders .admin-table:not(.admin-line-items-table) > thead th { position: static; }
+  .ao-bar.ao-active { position: static; }
+}
+.ao-print { margin-bottom: 14px; padding: 18px 20px; border: 1px solid var(--gold-ink); border-radius: 4px; background: var(--bg2); font-size: 16px; line-height: 1.5; scroll-margin-top: 140px; }
+.ao-print h4 { margin: 0 0 6px; font-size: 21px; font-weight: 600; }
+.ao-print ul { margin: 4px 0 0; padding-left: 20px; }
+.ao-message { margin-bottom: 12px; padding: 10px 14px; border: 1px solid #a9c0af; border-radius: 4px; background: #eef4ef; color: #1f4a2c; font-size: 16px; }
 
 /* Cancelled orders read red. Declared AFTER the zebra and hover rules: the
    base tint ties with them on specificity and wins on source order, and the
@@ -4337,12 +4379,6 @@ body.pre-launch-mode .product-table tbody tr:hover { background: inherit; }
    border-collapse, where a td border would fight the row rules. On the detail
    row the only cell is the full-width panel, so the marker runs down it too. */
 #adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr[data-status="cancelled"] > td:first-child { box-shadow: inset 3px 0 0 #8b2a2a; }
-/* !important is needed only here: the status <select> carries inline styles. */
-#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr[data-status="cancelled"] .admin-status-select {
-  background: rgba(139,42,42,0.10) !important;
-  border-color: rgba(139,42,42,0.35) !important;
-  color: #8b2a2a !important;
-}
 .admin-details-inner {
   padding: 20px 24px; display: grid;
   grid-template-columns: 1fr 1fr; gap: 24px;
@@ -8835,6 +8871,45 @@ admin_lottery: "Lottery",
     status_packaging: "Being Packaged",
     packaging_admin_only: "Only admins see this status",
     packaging_not_paid: "Not paid",
+    // Phase 7.23: filter by status, tick orders, print their invoices
+    ao_filter_label: "Show orders by status",
+    ao_search_label: "Search by order, name or email",
+    ao_search_count: "{n} shown",
+    ao_search_hidden: "{n} more in statuses you are not showing.",
+    ao_show_all: "Show all statuses",
+    ao_none: "No orders to show. Turn on another status above or clear the search.",
+    ao_select_row: "Select order {id}",
+    ao_select_group: "Select all: {status}",
+    ao_select_col: "Select",
+    ao_col_payment: "Payment",
+    ao_col_invoice: "Invoice",
+    ao_inv_ready: "Ready",
+    ao_inv_needs_cost: "Needs shipping cost",
+    ao_inv_na: "Not available",
+    ao_bar_hint: "Tick orders below to print invoices or change their status",
+    ao_bar_one: "1 order selected",
+    ao_bar_many: "{n} orders selected",
+    ao_bar_not_shown: "{n} not shown right now",
+    ao_mark_packaging: "Mark Being Packaged",
+    ao_mark_paid: "Mark Paid",
+    ao_print_btn: "Print invoices",
+    ao_clear: "Clear",
+    ao_confirm_mark: "Set {n} order(s) to {status}?\n\n{list}\n\nNo email is sent.",
+    ao_marked: "{n} order(s) set to {status}. No email sent.",
+    ao_left_as_is: "Left as they were: {list}",
+    ao_mark_failed: "The orders could not be updated: ",
+    ao_print_ready: "{n} invoice(s) ready to print",
+    ao_print_none: "None of these invoices can be printed yet",
+    ao_print_how: "They open as one PDF. Print one-sided, so each invoice gets its own sheet.",
+    ao_print_skipped: "Left out until fixed:",
+    ao_print_open: "Open PDF to print",
+    ao_print_cancel: "Cancel",
+    ao_print_working: "Preparing invoices...",
+    ao_print_done: "{n} invoice(s) opened as one PDF in a new tab.",
+    ao_print_saved: "{n} invoice(s) saved as one PDF in your downloads, because the browser blocked the new tab.",
+    ao_print_failed: "The invoices could not be prepared: ",
+    ao_why_cost: "shipping cost not entered",
+    ao_why_status: "status is {status}",
     packaging_mark_paid: "Mark paid",
     packaging_needs_approved: "Only an Approved or Paid order can be set to Being Packaged.",
     packaging_save_failed: "Being Packaged could not be updated: ",
@@ -10267,6 +10342,45 @@ admin_lottery: "Verlosung",
     status_packaging: "Wird verpackt",
     packaging_admin_only: "Nur Admins sehen diesen Status",
     packaging_not_paid: "Nicht bezahlt",
+    // Phase 7.23: nach Status filtern, Bestellungen ankreuzen, Rechnungen drucken
+    ao_filter_label: "Bestellungen nach Status anzeigen",
+    ao_search_label: "Suche nach Bestellung, Name oder E-Mail",
+    ao_search_count: "{n} angezeigt",
+    ao_search_hidden: "{n} weitere in ausgeblendeten Status.",
+    ao_show_all: "Alle Status anzeigen",
+    ao_none: "Keine Bestellungen. Oben einen weiteren Status einblenden oder die Suche leeren.",
+    ao_select_row: "Bestellung {id} auswählen",
+    ao_select_group: "Alle auswählen: {status}",
+    ao_select_col: "Auswählen",
+    ao_col_payment: "Zahlung",
+    ao_col_invoice: "Rechnung",
+    ao_inv_ready: "Bereit",
+    ao_inv_needs_cost: "Versandkosten fehlen",
+    ao_inv_na: "Nicht verfügbar",
+    ao_bar_hint: "Bestellungen unten ankreuzen, um Rechnungen zu drucken oder den Status zu ändern",
+    ao_bar_one: "1 Bestellung ausgewählt",
+    ao_bar_many: "{n} Bestellungen ausgewählt",
+    ao_bar_not_shown: "{n} gerade nicht sichtbar",
+    ao_mark_packaging: 'Auf "Wird verpackt" setzen',
+    ao_mark_paid: "Als bezahlt markieren",
+    ao_print_btn: "Rechnungen drucken",
+    ao_clear: "Aufheben",
+    ao_confirm_mark: "{n} Bestellung(en) auf {status} setzen?\n\n{list}\n\nEs wird keine E-Mail gesendet.",
+    ao_marked: "{n} Bestellung(en) auf {status} gesetzt. Keine E-Mail gesendet.",
+    ao_left_as_is: "Unverändert: {list}",
+    ao_mark_failed: "Die Bestellungen konnten nicht aktualisiert werden: ",
+    ao_print_ready: "{n} Rechnung(en) druckbereit",
+    ao_print_none: "Keine dieser Rechnungen kann schon gedruckt werden",
+    ao_print_how: "Sie öffnen sich als ein PDF. Bitte einseitig drucken, damit jede Rechnung ein eigenes Blatt bekommt.",
+    ao_print_skipped: "Ausgelassen, bis behoben:",
+    ao_print_open: "PDF zum Drucken öffnen",
+    ao_print_cancel: "Abbrechen",
+    ao_print_working: "Rechnungen werden vorbereitet...",
+    ao_print_done: "{n} Rechnung(en) als ein PDF in einem neuen Tab geöffnet.",
+    ao_print_saved: "{n} Rechnung(en) als ein PDF in den Downloads gespeichert, weil der Browser den neuen Tab blockiert hat.",
+    ao_print_failed: "Die Rechnungen konnten nicht vorbereitet werden: ",
+    ao_why_cost: "Versandkosten nicht eingetragen",
+    ao_why_status: "Status ist {status}",
     packaging_mark_paid: "Als bezahlt markieren",
     packaging_needs_approved: "Nur eine aktivierte oder bezahlte Bestellung kann auf Wird verpackt gesetzt werden.",
     packaging_save_failed: "Wird verpackt konnte nicht aktualisiert werden: ",
@@ -10389,7 +10503,14 @@ const ADMIN_ORDER_STATUS_ORDER = ['pending', 'approved', 'paid', 'packaging', 's
 //                             so the choice is not offered) or 'failed'
 let adminOrderPackaging = new Set();
 let adminOrderPackagingState = 'missing';
-let adminOrderGroupCollapsed = { cancelled: true };
+let adminOrderGroupCollapsed = {};
+// Phase 7.23: which statuses the filter chips hide, and which orders are
+// ticked. Module level for the same reason as the collapse state above.
+// Shipped and cancelled are settled work, so they start hidden.
+let adminOrderStatusHidden = { shipped: true, cancelled: true };
+let adminOrderSelected = new Set();
+let adminOrdersById = new Map();   // the orders behind the rows on screen
+let adminOrderBulkBusy = false;
 let adminOrderSearchQuery = '';
 
 // ════════════════════════════════
@@ -13169,8 +13290,10 @@ async function renderAdminOrders() {
     // Phase 7.21: 'paid' sits between approved and shipped
     // Phase 7.22: 'packaging' is offered only where it can be used
     const canPackage = adminOrderPackagingState === 'ready' && ORDER_PACKAGING_FROM.includes(o.status);
+    // Phase 7.23: 'waitlisted' is offered only on an order that already has
+    // it. The database rejects it as a new value.
     const statusOptions = ['pending','approved','paid','packaging','shipped','waitlisted','cancelled']
-      .filter(s => s !== 'packaging' || canPackage || currentStatus === 'packaging')
+      .filter(s => s === currentStatus || (s === 'packaging' ? canPackage : s !== 'waitlisted'))
       .map(s => `<option value="${s}"${s===currentStatus?' selected':''}>${t('status_'+s)||s}</option>`)
       .join('');
 
@@ -13296,22 +13419,23 @@ Ivonne and Mr. D`;
     })();
 
     return `<tr class="admin-row-expandable" data-expand-target="expand-${o.id}" data-group="${escapeHtml(groupStatus)}" data-status="${escapeHtml(currentStatus)}" data-zeb="${zeb}"${collapsed ? ' style="display:none"' : ''} data-search="${escapeHtml(((o.order_id||'')+' '+name+' '+email+' '+(o.paypal_email||'')).toLowerCase())}" onclick="toggleAdminOrderRow('${o.id}')">
+      <td class="ao-tick-cell" onclick="event.stopPropagation()"><label class="ao-tick"><input type="checkbox" data-ao-row="${o.id}" onchange="toggleAdminOrderSelected('${o.id}', this.checked)" aria-label="${escapeHtml(t('ao_select_row').replace('{id}', o.order_id || ''))}"></label></td>
       <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--gold-ink);letter-spacing:0.5px"><span class="admin-expand-chevron">▸</span> ${o.order_id||'—'}${o.over_cap_at_submit ? `<span class="overcap-badge" title="Customer submitted ${o.over_cap_selected_count} ornaments when cap was ${o.over_cap_limit_at_submit}">⚠ Over-cap</span>` : ''}${o.submitted_after_window ? `<span class="late-submit-badge" title="${escapeHtml(t('late_submit_admin_tooltip'))}">${escapeHtml(t('late_submit_badge'))}</span>` : ''}${o.submitted_at_or_over_global_cap ? `<span class="global-cap-badge" title="${escapeHtml(t('overcap_admin_tooltip'))}">${escapeHtml(t('overcap_admin_badge'))}</span>` : ''}${(Array.isArray(o.over_limit_product_ids) && o.over_limit_product_ids.length) ? `<span class="global-cap-badge" title="${escapeHtml(t('overlimit_admin_tooltip') + ' ' + (o.over_limit_product_ids.map(pid => { const it = (o.order_items||[]).find(x => x.product_id === pid); return it ? (it.product_name||pid) : pid; }).join(', ')))}">${escapeHtml(t('overlimit_admin_badge'))}</span>` : ''}</td>
       <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--cream-dim);line-height:1.5">${placed}</td>
       <td><strong style="color:var(--cream)">${escapeHtml(name)}</strong><br><span style="font-size:11px;color:var(--cream-dim)">${escapeHtml(email)}</span></td>
       <td style="font-family:'DM Mono',monospace;font-size:13px;text-align:center;color:var(--cream)">${o._effectiveQty}</td>
       <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--cream-dim);text-transform:uppercase">${o.shipping_method||'—'}</td>
       <td style="font-family:'DM Mono',monospace;font-size:13px;color:var(--gold-ink)">${totalCellHtml}</td>
-      <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--cream-dim);word-break:break-all">${escapeHtml(o.paypal_email || o._profilePaypal || '—')}</td>
+      <td class="ao-cell">${renderAdminPaymentCell(o)}</td>
+      <td class="ao-cell">${renderAdminInvoiceCell(o)}</td>
       <td onclick="event.stopPropagation()">
-        <select class="admin-status-select" data-order-id="${o.id}" onchange="adminSetOrderStatus(this.dataset.orderId, this.value)" style="padding:6px 8px; background:var(--surface2); color:var(--cream); border:1px solid var(--line2); border-radius:4px; font-family:'DM Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.5px">
+        <select class="admin-status-select" data-ao="${escapeHtml(currentStatus)}" data-order-id="${o.id}" onchange="adminSetOrderStatus(this.dataset.orderId, this.value)" aria-label="${escapeHtml((t('col_status') || 'Status') + ' ' + (o.order_id || ''))}">
           ${statusOptions}
         </select>
-        ${currentStatus === 'packaging' ? renderPackagingPayment(o) : ''}
       </td>
     </tr>
     <tr id="expand-${o.id}" class="admin-details-row" data-group="${escapeHtml(groupStatus)}" data-status="${escapeHtml(currentStatus)}" style="display:none">
-      <td colspan="8" onclick="event.stopPropagation()">
+      <td colspan="10" onclick="event.stopPropagation()">
         <div class="admin-details-inner">
           ${lineItemTableHtml}
           <div class="admin-details-block">
@@ -13447,11 +13571,19 @@ Ivonne and Mr. D`;
       // Header rows deliberately carry NEITHER admin-row-expandable NOR
       // data-search / data-expand-target: that keeps them invisible to the
       // search filter's row loop and out of the "N matches" count.
-      const hdr = `<tr class="admin-group-row${collapsed ? '' : ' open'}" data-group="${escapeHtml(status)}" onclick="toggleAdminOrderGroup('${escapeHtml(status)}')" title="${escapeHtml(t('admin_orders_group_toggle_hint'))}">
-        <td colspan="8"><span class="admin-expand-chevron">▸</span> ${escapeHtml(label)} <span class="admin-group-count">(${list.length})</span>${status === 'packaging' ? `<span class="packaging-admin-note">${escapeHtml(t('packaging_admin_only'))}</span>` : ''}</td>
+      const hdr = `<tr class="admin-group-row${collapsed ? '' : ' open'}" data-ao="${escapeHtml(status)}" data-group="${escapeHtml(status)}" onclick="toggleAdminOrderGroup('${escapeHtml(status)}')" title="${escapeHtml(t('admin_orders_group_toggle_hint'))}">
+        <td class="ao-tick-cell" onclick="event.stopPropagation()"><label class="ao-tick"><input type="checkbox" data-ao-group="${escapeHtml(status)}" onchange="toggleAdminOrderGroupSelected('${escapeHtml(status)}', this.checked)" aria-label="${escapeHtml(t('ao_select_group').replace('{status}', label))}"></label></td>
+        <td colspan="9"><span class="admin-expand-chevron">▸</span> ${escapeHtml(label)} <span class="admin-group-count">(${list.length})</span>${status === 'packaging' ? `<span class="packaging-admin-note">${escapeHtml(t('packaging_admin_only'))}</span>` : ''}</td>
       </tr>`;
       return hdr + list.map((o, i) => renderOrderRow(o, status, collapsed, i % 2)).join('');
     }).join('');
+
+  // Phase 7.23: one filter chip per status. Waitlisted, and any status not
+  // known here, gets a chip only while an order has it.
+  const chipsHtml = [...orderBuckets.entries()]
+    .filter(([status, list]) => list.length || (status !== 'waitlisted' && (status !== 'packaging' || adminOrderPackagingState === 'ready')))
+    .map(([status, list]) => `<button type="button" class="ao-chip" data-ao="${escapeHtml(status)}" aria-pressed="${!adminOrderStatusHidden[status]}" onclick="toggleAdminOrderStatus('${escapeHtml(status)}')">${escapeHtml(t('status_' + status) || status)} ${list.length}</button>`)
+    .join('');
 
   // Phase 6.27: sortable column headers helper. Each header gets a visual
   // indicator (▲ ▼ ⇅) showing current sort state and clicks toggle direction.
@@ -13472,28 +13604,41 @@ Ivonne and Mr. D`;
     <button class="btn btn-outline btn-sm" onclick="exportAdminOrdersCsv()">${t('export_orders_btn')}</button>
     <button class="btn btn-outline btn-sm" onclick="exportAdminItemsCsv()">${t('export_items_btn')}</button>
   </div>
+  <div class="ao-chips" role="group" aria-label="${escapeHtml(t('ao_filter_label'))}">${chipsHtml}</div>
   <div style="margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-    <input id="adminOrderSearch" type="text" oninput="filterAdminOrders(this.value)" placeholder="Search orders — ID, name, email…" style="flex:1;min-width:240px;max-width:420px;padding:9px 12px;background:var(--surface2);color:var(--cream);border:1px solid var(--line2);border-radius:4px;font-size:13px">
-    <span id="adminOrderSearchCount" style="font-size:12px;color:var(--cream-dim)"></span>
+    <input id="adminOrderSearch" type="text" oninput="filterAdminOrders(this.value)" placeholder="${escapeHtml(t('ao_search_label'))}" aria-label="${escapeHtml(t('ao_search_label'))}" style="flex:1;min-width:240px;max-width:420px;padding:9px 12px;background:var(--surface2);color:var(--cream);border:1px solid var(--line2);border-radius:4px;font-size:13px">
+    <span id="adminOrderSearchCount" aria-live="polite" style="font-size:14px;color:var(--cream-dim)"></span>
   </div>
   ${adminOrderPackagingState === 'failed' ? `<div role="alert" style="margin-bottom:12px;padding:10px 14px;border:1px solid #8b2a2a;border-radius:4px;color:#8b2a2a;font-size:14px">${escapeHtml(t('packaging_load_failed'))}</div>` : ''}
+  <div id="adminOrderBar" class="ao-bar"></div>
+  <div id="adminOrderMessage" aria-live="polite"></div>
+  <div id="adminOrderPrint"></div>
   <div class="admin-table-wrap"><table class="admin-table"><thead><tr>
+    <th class="ao-tick-col" aria-label="${escapeHtml(t('ao_select_col'))}"></th>
     ${sortHdr(t('col_order_id') || t('order_id_label'), 'order_id')}
     ${sortHdr(t('col_placed'), 'created_at')}
     ${sortHdr(t('col_customer'), 'name')}
     ${sortHdr(t('col_qty'), 'qty')}
     ${sortHdr(t('shipping_method'), 'shipping_method')}
     ${sortHdr(t('col_total'), 'total')}
-    ${sortHdr(t('col_paypal'), 'paypal')}
+    <!-- Phase 7.23: PayPal moved out of the table to make room. It is still in
+         the order's details and still searchable. -->
+    <th>${escapeHtml(t('ao_col_payment'))}</th>
+    <th>${escapeHtml(t('ao_col_invoice'))}</th>
     <!-- Phase 7.8: no longer sortable. The table is always grouped by status,
          so sorting rows by status would be a no-op. -->
     <th>${escapeHtml(t('col_status') || t('order_status_label'))}</th>
   </tr></thead><tbody>
     ${rowsHtml}
-  </tbody></table></div>`;
+  </tbody></table></div>
+  <p id="adminOrderNone" style="display:none;margin:0;padding:20px 4px;font-size:16px;color:var(--cream-dim)">${escapeHtml(t('ao_none'))}</p>`;
   const _ose = document.getElementById('adminOrderSearch');
   if (_ose) _ose.value = adminOrderSearchQuery;
-  if (adminOrderSearchQuery) filterAdminOrders(adminOrderSearchQuery);
+  // Phase 7.23: ticks survive a re-render, except on orders that are gone.
+  adminOrdersById = new Map(orders.map(o => [o.id, o]));
+  adminOrderSelected = new Set([...adminOrderSelected].filter(id => adminOrdersById.has(id)));
+  // Always run: this also applies the status chips and draws the selection bar.
+  filterAdminOrders(adminOrderSearchQuery);
   // Phase 6.29.5: REMOVED the applyT() call that was added in 6.29.1.
   // It was redundant because the same release converted all dynamic
   // buttons (gift, customs) to inline t() interpolation, which bakes
@@ -13565,6 +13710,7 @@ function toggleAdminOrderGroup(status) {
       row.style.display = (!norm || hay.indexOf(norm) !== -1) ? '' : 'none';
     }
   });
+  refreshAdminOrderSelection();   // Phase 7.23
 }
 
 // Copy the payment request block to clipboard. Gives visual feedback on the button.
@@ -13799,13 +13945,29 @@ function adminOrderDisplayStatus(o) {
   return (adminOrderPackaging.has(o.id) && ORDER_PACKAGING_FROM.includes(stored)) ? 'packaging' : stored;
 }
 
-// Under the dropdown of an order being packaged: is it paid? The dropdown
-// cannot say so any more, and it decides whether the parcel may leave.
-function renderPackagingPayment(o) {
-  if (o.status === 'paid') return `<div class="packaging-pay" style="color:#1f6b64">${escapeHtml(t('status_paid'))}</div>`;
-  const btn = hasCapability('can_edit_orders')
-    ? ` <button type="button" onclick="adminMarkPackagingPaid('${o.id}')">${escapeHtml(t('packaging_mark_paid'))}</button>` : '';
-  return `<div class="packaging-pay" style="color:#8b2a2a">${escapeHtml(t('packaging_not_paid'))}${btn}</div>`;
+// Phase 7.23: the Payment column. Payment is taken in advance, so a shipped
+// order has been paid. An order being packaged can be marked paid from here,
+// because its dropdown cannot say so.
+function renderAdminPaymentCell(o) {
+  const stored = o.status || 'pending';
+  if (stored === 'paid' || stored === 'shipped') return `<span class="ao-good">${escapeHtml(t('status_paid'))}</span>`;
+  if (stored === 'cancelled') return '-';
+  const btn = adminOrderDisplayStatus(o) === 'packaging' && hasCapability('can_edit_orders')
+    ? `<br><button type="button" onclick="event.stopPropagation(); adminMarkPackagingPaid('${o.id}')">${escapeHtml(t('packaging_mark_paid'))}</button>` : '';
+  return `<span class="ao-bad">${escapeHtml(t('packaging_not_paid'))}</span>${btn}`;
+}
+
+// Why an invoice cannot be printed: '' (it can), 'cost' or 'status'. Uses the
+// same rule as the invoice itself, so the column cannot promise a PDF that
+// isInvoiceAvailable() then refuses.
+function adminInvoiceBlock(o) {
+  if (isInvoiceAvailable(o)) return '';
+  return isInvoiceAvailable({ ...o, shipping_cost_euros: 0 }) ? 'cost' : 'status';
+}
+function renderAdminInvoiceCell(o) {
+  const why = adminInvoiceBlock(o);
+  if (!why) return `<span class="ao-good">${escapeHtml(t('ao_inv_ready'))}</span>`;
+  return why === 'cost' ? `<span class="ao-warn">${escapeHtml(t('ao_inv_needs_cost'))}</span>` : escapeHtml(t('ao_inv_na'));
 }
 
 async function startOrderPackaging(orderDbId) {
@@ -14637,7 +14799,7 @@ function reopenAdminOrderRow(orderDbId) {
   const mr = document.querySelector(`[data-expand-target="expand-${orderDbId}"]`);
   // Phase 7.8: if a status change moved this order into a collapsed section,
   // leave it shut — otherwise the detail panel would show under a hidden row.
-  if (mr && adminOrderGroupCollapsed[mr.getAttribute('data-group')]) return;
+  if (mr && (adminOrderGroupCollapsed[mr.getAttribute('data-group')] || adminOrderStatusHidden[mr.getAttribute('data-group')])) return;
   dr.style.display = 'table-row';
   if (mr) mr.classList.add('expanded');
 }
@@ -14646,14 +14808,17 @@ function filterAdminOrders(q) {
   const norm = adminOrderSearchQuery.trim().toLowerCase();
   const rows = document.querySelectorAll('#adminOrders tr.admin-row-expandable');
   let shown = 0;
+  let inHiddenStatus = 0;   // Phase 7.23: matches the status chips are hiding
   // Phase 7.8: tally matches per status section so section headers can hide
   // when a search empties them, and show a live count while one is running.
   const hitsByGroup = {};
   rows.forEach(row => {
     const hay = row.getAttribute('data-search') || '';
-    const match = !norm || hay.indexOf(norm) !== -1;
     const grp = row.getAttribute('data-group') || '';
+    const hit = !norm || hay.indexOf(norm) !== -1;
+    const match = hit && !adminOrderStatusHidden[grp];
     if (match) { hitsByGroup[grp] = (hitsByGroup[grp] || 0) + 1; shown++; }
+    else if (hit) inHiddenStatus++;
     // A collapsed section stays collapsed even for matching rows — the header
     // count tells the admin the matches are in there.
     const collapsed = !!adminOrderGroupCollapsed[grp];
@@ -14672,9 +14837,241 @@ function filterAdminOrders(q) {
     const c = h.querySelector('.admin-group-count');
     if (c) c.textContent = '(' + n + ')';
   });
+  // Someone searching for a shipped order must not be told there is no such
+  // order just because Shipped is switched off.
   const cnt = document.getElementById('adminOrderSearchCount');
-  if (cnt) cnt.textContent = norm ? (shown + (shown === 1 ? ' match' : ' matches')) : '';
+  if (cnt) cnt.innerHTML = !norm ? '' : escapeHtml(t('ao_search_count').replace('{n}', shown))
+    + (inHiddenStatus ? '. ' + escapeHtml(t('ao_search_hidden').replace('{n}', inHiddenStatus))
+      + ` <button type="button" class="ao-link" onclick="showAllAdminOrderStatuses()">${escapeHtml(t('ao_show_all'))}</button>` : '');
+  const none = document.getElementById('adminOrderNone');
+  if (none) none.style.display = shown ? 'none' : '';
+  refreshAdminOrderSelection();
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// Phase 7.23: filter by status, tick orders, act on the ticked ones
+// Chips and ticks work on the live DOM and never call renderAdminOrders():
+// a re-render would throw away weights or prices typed into an open order.
+// Ticks survive searching and filtering, so an admin can search one name,
+// tick it, search the next. The bar says how many ticked orders are out of
+// sight, and any bulk status change names every order before it is made.
+// ═══════════════════════════════════════════════════════════════════════
+function toggleAdminOrderStatus(status) {
+  adminOrderStatusHidden[status] = !adminOrderStatusHidden[status];
+  const chip = document.querySelector(`#adminOrders .ao-chip[data-ao="${status}"]`);
+  if (chip) chip.setAttribute('aria-pressed', String(!adminOrderStatusHidden[status]));
+  filterAdminOrders(adminOrderSearchQuery);
+}
+function showAllAdminOrderStatuses() {
+  adminOrderStatusHidden = {};
+  document.querySelectorAll('#adminOrders .ao-chip').forEach(c => c.setAttribute('aria-pressed', 'true'));
+  filterAdminOrders(adminOrderSearchQuery);
+}
+
+// Rows of one section that match the search. "Select all" reaches these only,
+// never a row the search has filtered out.
+function _adminOrderGroupIds(status) {
+  const norm = adminOrderSearchQuery.trim().toLowerCase();
+  return [...document.querySelectorAll(`#adminOrders tr.admin-row-expandable[data-group="${status}"]`)]
+    .filter(r => !norm || (r.getAttribute('data-search') || '').indexOf(norm) !== -1)
+    .map(r => r.getAttribute('data-expand-target').slice('expand-'.length));
+}
+function _adminOrderSelectionChanged() {
+  setAdminOrderMessage('');
+  closeAdminOrderPrint();
+  refreshAdminOrderSelection();
+}
+function toggleAdminOrderSelected(orderDbId, on) {
+  if (on) adminOrderSelected.add(orderDbId); else adminOrderSelected.delete(orderDbId);
+  _adminOrderSelectionChanged();
+}
+function toggleAdminOrderGroupSelected(status, on) {
+  _adminOrderGroupIds(status).forEach(id => { if (on) adminOrderSelected.add(id); else adminOrderSelected.delete(id); });
+  _adminOrderSelectionChanged();
+}
+function clearAdminOrderSelection() {
+  adminOrderSelected = new Set();
+  _adminOrderSelectionChanged();
+}
+// The ticked orders, in the order the table lists them.
+function selectedAdminOrders() {
+  return [...document.querySelectorAll('#adminOrders tr.admin-row-expandable')]
+    .map(r => r.getAttribute('data-expand-target').slice('expand-'.length))
+    .filter(id => adminOrderSelected.has(id))
+    .map(id => adminOrdersById.get(id)).filter(Boolean);
+}
+function setAdminOrderMessage(text) {
+  const el = document.getElementById('adminOrderMessage');
+  if (el) el.innerHTML = text ? `<div class="ao-message">${escapeHtml(text)}</div>` : '';
+}
+
+// Paints ticks, section tick boxes and the bar from adminOrderSelected.
+function refreshAdminOrderSelection() {
+  const root = document.getElementById('adminOrders');
+  const bar = document.getElementById('adminOrderBar');
+  if (!root || !bar) return;
+  let notShown = 0;
+  root.querySelectorAll('input[data-ao-row]').forEach(box => {
+    const on = adminOrderSelected.has(box.getAttribute('data-ao-row'));
+    const row = box.closest('tr');
+    box.checked = on;
+    row.classList.toggle('ao-selected', on);
+    if (on && row.style.display === 'none') notShown++;
+  });
+  root.querySelectorAll('input[data-ao-group]').forEach(box => {
+    const ids = _adminOrderGroupIds(box.getAttribute('data-ao-group'));
+    const n = ids.filter(id => adminOrderSelected.has(id)).length;
+    box.checked = n > 0 && n === ids.length;
+    box.indeterminate = n > 0 && n < ids.length;
+  });
+  const n = adminOrderSelected.size;
+  const canEdit = hasCapability('can_edit_orders');
+  const dis = adminOrderBulkBusy ? ' disabled' : '';
+  bar.innerHTML = !n ? `<span class="ao-bar-count" style="font-weight:400">${escapeHtml(t('ao_bar_hint'))}</span>`
+    : `<span class="ao-bar-count">${escapeHtml(n === 1 ? t('ao_bar_one') : t('ao_bar_many').replace('{n}', n))}${notShown ? `, ${escapeHtml(t('ao_bar_not_shown').replace('{n}', notShown))}` : ''}</span>
+      ${canEdit && adminOrderPackagingState === 'ready' ? `<button type="button" onclick="adminBulkMark('packaging')"${dis}>${escapeHtml(t('ao_mark_packaging'))}</button>` : ''}
+      ${canEdit ? `<button type="button" onclick="adminBulkMark('paid')"${dis}>${escapeHtml(t('ao_mark_paid'))}</button>` : ''}
+      <button type="button" class="ao-primary" onclick="openAdminOrderPrint()"${dis}>${escapeHtml(t('ao_print_btn'))}</button>
+      <button type="button" class="ao-clear" onclick="clearAdminOrderSelection()"${dis}>${escapeHtml(t('ao_clear'))}</button>`;
+  bar.classList.toggle('ao-active', n > 0);
+  root.classList.toggle('ao-has-selection', n > 0);
+  root.style.setProperty('--ao-bar', bar.offsetHeight + 'px');
+}
+
+// Supabase puts .in() lists in the web address, so long lists go in pieces.
+function _adminOrderChunks(ids) {
+  const out = [];
+  for (let i = 0; i < ids.length; i += 40) out.push(ids.slice(i, i + 40));
+  return out;
+}
+
+// Mark the ticked orders Paid or Being Packaged. These two only: Shipped needs
+// its own tracking number and Cancelled its own reason, and Pending/Approved
+// email the customer. Each order is judged on its status in the database now,
+// not on screen, and one that does not qualify is left alone and named.
+async function adminBulkMark(target) {
+  if (!sb || adminOrderBulkBusy || !['paid', 'packaging'].includes(target)) return;
+  if (!requireCapability('can_edit_orders')) return;
+  const picked = selectedAdminOrders();
+  if (!picked.length) return;
+  const label = t('status_' + target);
+  if (!confirm(t('ao_confirm_mark').replace('{n}', picked.length).replace('{status}', label)
+    .replace('{list}', () => picked.map(o => o.order_id || o.id).join(', ')))) return;
+  adminOrderBulkBusy = true;
+  closeAdminOrderPrint();
+  refreshAdminOrderSelection();
+  const done = new Set();
+  const now = new Map();
+  let failed = '';
+  try {
+    await loadOrderPackaging();
+    for (const ids of _adminOrderChunks(picked.map(o => o.id))) {
+      const { data: fresh, error } = await sb.from('orders').select('id, status').in('id', ids);
+      if (error) throw error;
+      (fresh || []).forEach(r => now.set(r.id, r.status));
+      const from = target === 'paid' ? ['approved'] : ORDER_PACKAGING_FROM;
+      const go = (fresh || []).filter(r => from.includes(r.status)
+        && !(target === 'packaging' && adminOrderPackaging.has(r.id))).map(r => r.id);
+      if (!go.length) continue;
+      const res = target === 'paid'
+        ? await sb.from('orders').update({ status: 'paid' }).in('id', go).eq('status', 'approved').select('id')
+        : await sb.from('order_packaging').upsert(go.map(id => ({ order_id: id })), { onConflict: 'order_id', ignoreDuplicates: true }).select('order_id');
+      if (res.error) throw res.error;
+      (res.data || []).forEach(r => done.add(r.id || r.order_id));
+    }
+  } catch (e) {
+    console.error('[orders] bulk mark failed', e);
+    failed = t('ao_mark_failed') + (e?.message || e) + '. ';
+  }
+  adminOrderBulkBusy = false;
+  const left = picked.filter(o => !done.has(o.id)).map(o => {
+    // Asked to mark paid, "Being Packaged" would not say why it was left alone.
+    const stored = now.get(o.id) || o.status;
+    const s = target === 'paid' ? stored : adminOrderDisplayStatus({ id: o.id, status: stored });
+    return `${o.order_id || o.id} (${t('status_' + s)})`;
+  });
+  await renderAdminOrders();
+  setAdminOrderMessage(failed + t('ao_marked').replace('{n}', done.size).replace('{status}', label)
+    + (left.length ? ' ' + t('ao_left_as_is').replace('{list}', () => left.join(', ')) + '.' : ''));
+}
+
+// Print: first say what will print and what will not, then open the PDF from
+// a second click.
+function closeAdminOrderPrint() {
+  const el = document.getElementById('adminOrderPrint');
+  if (el) el.innerHTML = '';
+}
+function _adminInvoiceWhy(o) {
+  const why = adminInvoiceBlock(o);
+  if (!why) return '';
+  return why === 'cost' ? t('ao_why_cost') : t('ao_why_status').replace('{status}', t('status_' + adminOrderDisplayStatus(o)));
+}
+function _adminOrderName(o) {
+  return [o.order_id, `${o.first_name || ''} ${o.last_name || ''}`.trim() || o.email].filter(Boolean).join(', ');
+}
+function openAdminOrderPrint() {
+  const el = document.getElementById('adminOrderPrint');
+  if (!el) return;
+  setAdminOrderMessage('');
+  const picked = selectedAdminOrders();
+  const ready = picked.filter(o => !adminInvoiceBlock(o)).length;
+  const skipped = picked.filter(o => adminInvoiceBlock(o));
+  el.innerHTML = `<section class="ao-print" aria-label="${escapeHtml(t('ao_print_btn'))}">
+    <h4 tabindex="-1">${escapeHtml(ready ? t('ao_print_ready').replace('{n}', ready) : t('ao_print_none'))}</h4>
+    ${ready ? `<div>${escapeHtml(t('ao_print_how'))}</div>` : ''}
+    ${skipped.length ? `<div class="ao-bad" style="margin-top:8px"><strong>${escapeHtml(t('ao_print_skipped'))}</strong><ul>${skipped.map(o => `<li>${escapeHtml(_adminOrderName(o) + ': ' + _adminInvoiceWhy(o))}</li>`).join('')}</ul></div>` : ''}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      ${ready ? `<button type="button" class="btn btn-gold btn-sm" onclick="printSelectedInvoices()">${escapeHtml(t('ao_print_open'))}</button>` : ''}
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeAdminOrderPrint()">${escapeHtml(t('ao_print_cancel'))}</button>
+    </div>
+  </section>`;
+  el.firstElementChild.scrollIntoView({ block: 'nearest' });
+  el.querySelector('h4').focus({ preventScroll: true });
+}
+async function printSelectedInvoices() {
+  if (!sb || adminOrderBulkBusy) return;
+  const ids = selectedAdminOrders().map(o => o.id);
+  if (!ids.length) return;
+  // The tab has to open inside the click. Opened after the orders have loaded,
+  // the browser treats it as a pop-up and blocks it.
+  const tab = window.open('', '_blank');
+  if (tab) { try { tab.document.title = t('ao_print_btn'); tab.document.body.textContent = t('ao_print_working'); } catch (e) {} }
+  adminOrderBulkBusy = true;
+  refreshAdminOrderSelection();
+  try {
+    // Fresh from the database: a price or address may have changed since.
+    const byId = new Map();
+    for (const part of _adminOrderChunks(ids)) {
+      const { data, error } = await sb.from('orders').select('*, ' + ORDER_ITEMS_PROJECTION).in('id', part);
+      if (error) throw error;
+      (data || []).forEach(o => byId.set(o.id, o));
+    }
+    const all = ids.map(id => byId.get(id)).filter(Boolean);
+    const ready = all.filter(o => !adminInvoiceBlock(o));
+    const skipped = all.filter(o => adminInvoiceBlock(o));
+    let msg = t('ao_print_none') + '.';
+    if (ready.length) {
+      const doc = buildInvoicesPdf(ready);
+      if (tab && !tab.closed) {
+        doc.autoPrint();   // the PDF viewer opens its print dialog by itself
+        tab.location.href = URL.createObjectURL(doc.output('blob'));
+        msg = t('ao_print_done').replace('{n}', ready.length);
+      } else {
+        doc.save(`Glaserne-Invoices-${new Date().toISOString().slice(0, 10)}.pdf`);
+        msg = t('ao_print_saved').replace('{n}', ready.length);
+      }
+    } else if (tab) tab.close();
+    closeAdminOrderPrint();
+    setAdminOrderMessage(msg + (skipped.length ? ' ' + t('ao_print_skipped') + ' ' + skipped.map(o => `${o.order_id} (${_adminInvoiceWhy(o)})`).join(', ') + '.' : ''));
+  } catch (e) {
+    console.error('[orders] batch invoices failed', e);
+    if (tab) tab.close();
+    alert(t('ao_print_failed') + (e?.message || e));
+  }
+  adminOrderBulkBusy = false;
+  refreshAdminOrderSelection();
+}
+
 function openGiftModal(orderDbId, orderIdLabel) {
   if (!requireCapability('can_edit_orders')) return;  // Phase 6.56a
   _giftModalContext = { orderDbId, orderIdLabel };
@@ -16315,11 +16712,43 @@ async function generateInvoicePdf(orderDbId) {
     alert('Invoice is not yet available. Admin needs to approve and set pricing.');
     return;
   }
+  buildInvoicesPdf([o]).save(`Glaserne-Invoice-${o.order_id || 'order'}.pdf`);
+}
+
+// Phase 7.23: one PDF holding the invoice of every order given, each starting
+// on a page of its own. The single download and the batch print both come
+// through here, so they cannot drift apart.
+function buildInvoicesPdf(orders) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  orders.forEach((o, i) => { if (i) doc.addPage(); drawInvoice(doc, o); });
+  return doc;
+}
+
+// Phase 7.23: who is sending the invoice, in the free space to the right of
+// the letterhead, so no invoice gets longer. Same settings as the customs
+// declaration (Admin > Customs Settings), so the two always agree. Draws
+// nothing when no address is saved.
+function drawInvoiceSender(doc, rightMargin) {
+  const s = siteSettings;
+  const address = String(s.customsSenderAddress || '').split('\n').map(x => x.trim()).filter(Boolean);
+  if (!address.length) return;
+  const phone = String(s.customsSenderPhone || '').trim();
+  const lines = [String(s.customsSenderName || '').trim(), ...address,
+    String(s.customsSenderCountry || '').trim(), phone && 'Tel. ' + phone].filter(Boolean).slice(0, 6);
+  doc.setFont('times', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...PDF_BRAND.ink);
+  lines.forEach((ln, i) => doc.text(ln, rightMargin, 18 + i * 4, { align: 'right' }));
+}
+
+// Draws one invoice starting on the document's current page.
+function drawInvoice(doc, o) {
+  const firstPage = doc.internal.getCurrentPageInfo().pageNumber;
   const leftMargin = 15;
   const rightMargin = 210 - 15;
   let y = drawPdfHeader(doc);
+  drawInvoiceSender(doc, rightMargin);
 
   // Title + meta
   doc.setTextColor(...PDF_BRAND.ink);
@@ -16381,7 +16810,12 @@ async function generateInvoicePdf(orderDbId) {
   // Phase 6.29: gift rows display with the "Gift from..." prefix and FREE
   const items = visibleItemsForCustomer(o).map(i => {
     const r = resolveOrderItem(i);
-    const qty = r.is_set ? r.set_member_count : 1;
+    // Phase 7.23: count the line's quantity. It printed 1 however many were
+    // ordered, while the subtotal charged for all of them. The price column is
+    // now the line total, so the column adds up to the subtotal, and the item
+    // says how it was reached.
+    const times = Math.max(1, Number(i.quantity) || 1);
+    const qty = (r.is_set ? r.set_member_count : 1) * times;
     if (r.is_gift) {
       return [
         'GIFT',
@@ -16392,14 +16826,15 @@ async function generateInvoicePdf(orderDbId) {
         'FREE'
       ];
     }
-    const nameWithSetTag = r.is_set ? `${r.name} (Set of ${r.set_member_count})` : r.name;
+    const nameWithSetTag = (r.is_set ? `${r.name} (Set of ${r.set_member_count})` : r.name)
+      + (times > 1 ? ` (${times} x €${(r.euros || 0).toFixed(2)})` : '');
     return [
       r.style,
       nameWithSetTag,
       splitByLang(r.color, lang) || '',
       splitByLang(r.height, lang) || '',
       String(qty),
-      `€${(r.euros || 0).toFixed(2)}`
+      `€${((r.euros || 0) * times).toFixed(2)}`
     ];
   });
   doc.autoTable({
@@ -16582,9 +17017,10 @@ async function generateInvoicePdf(orderDbId) {
 
   // Phase 7.19: an invoice can now run to a second page, so the footer goes
   // on every page instead of only the last one.
-  const invoicePageCount = doc.internal.getNumberOfPages();
+  // Phase 7.23: counted within this invoice, not within a batch PDF.
+  const invoicePageCount = doc.internal.getNumberOfPages() - firstPage + 1;
   for (let p = 1; p <= invoicePageCount; p++) {
-    doc.setPage(p);
+    doc.setPage(firstPage + p - 1);
     drawPdfFooter(doc);
     // A continuation page names its order, so a page 2 that holds only the
     // payment box can still be matched to the invoice it belongs to.
@@ -16595,9 +17031,6 @@ async function generateInvoicePdf(orderDbId) {
       doc.text(`Invoice ${o.order_id || ''} - page ${p} of ${invoicePageCount}`, rightMargin, 10, { align: 'right' });
     }
   }
-
-  const filename = `Glaserne-Invoice-${o.order_id || 'order'}.pdf`;
-  doc.save(filename);
 }
 
 // Dispatcher — used by the download buttons.
@@ -26699,15 +27132,17 @@ async function renderCustomerOrders(profileId, renderKey) {
 async function customersJumpToOrder(orderDbId, orderId) {
   adminTab('orders');
   if (typeof renderAdminOrders === 'function') await renderAdminOrders();
-  // The Orders tab collapses the cancelled group by default, and a collapsed
-  // group's rows stay display:none however the search matches. Open the group
-  // this order lives in first, or the admin lands on an apparently empty table
-  // with the order number already typed into the search box.
+  // The Orders tab hides shipped and cancelled orders by default (Phase 7.23)
+  // and a section can be collapsed; either way its rows stay display:none
+  // however the search matches. Reveal the group this order lives in first, or
+  // the admin lands on an apparently empty table with the order number already
+  // typed into the search box.
   const targetRow = document.querySelector(`[data-expand-target="expand-${orderDbId}"]`);
   if (targetRow && typeof adminOrderGroupCollapsed !== 'undefined') {
     const grp = targetRow.getAttribute('data-group');
-    if (grp && adminOrderGroupCollapsed[grp]) {
+    if (grp && (adminOrderGroupCollapsed[grp] || adminOrderStatusHidden[grp])) {
       adminOrderGroupCollapsed[grp] = false;
+      adminOrderStatusHidden[grp] = false;
       if (typeof renderAdminOrders === 'function') await renderAdminOrders();
     }
   }
