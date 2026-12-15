@@ -6723,6 +6723,7 @@ const BRAND_PAYPAL_EMAIL = 'glasbaetz@hotmail.com';
 // and repeats the same two sentences - change both files together.
 const PAYMENT_DUE_NOTICE = 'Payment is due via PayPal within three (3) business days of receiving your invoice.';
 const PAYMENT_CANCEL_NOTICE = 'If payment is not received within this time, your order will be cancelled.';
+const INVOICE_PAID_NOTE = 'Paid, thank you.';   // Phase 7.24: replaces both on a paid invoice
 
 // ═══════════════════════════════════════════════════════════════════════
 // CUSTOMER-FACING CONTACT EMAIL
@@ -6891,6 +6892,15 @@ function carrierDisplayName(carrier, carrierOther) {
   if (carrier === 'other') return carrierOther || t('ship_carrier_other');
   const found = SHIPPING_CARRIERS.find(c => c.value === carrier);
   return found ? t(found.tKey) : (carrier || '');
+}
+
+// Phase 7.24: what one order line amounts to. `times` is how many of the
+// product were ordered, `pieces` how many ornaments that makes (a set counts
+// its members). Several screens used to show the set size, or 1, and ignore
+// the quantity.
+function orderLineQty(it, r) {
+  const times = Math.max(1, Number(it.quantity) || 1);
+  return { times, pieces: (r.is_set ? (r.set_member_count || 1) : 1) * times };
 }
 
 function resolveOrderItem(it) {
@@ -12695,7 +12705,7 @@ async function renderHistory() {
     const itemRowsHtml = visibleItemsForCustomer(o).map(i => {
       const r = resolveOrderItem(i);
       const colorDisplay = splitByLang(r.color, lang);
-      const qty = r.is_set ? r.set_member_count : 1;
+      const qty = orderLineQty(i, r).pieces;   // Phase 7.24
       const setBadgeInline = r.is_set ? ` <span style="font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;padding:1px 5px;background:rgba(176,141,64,0.15);color:var(--gold-ink);border:1px solid rgba(176,141,64,0.35);border-radius:2px;font-weight:600;vertical-align:middle">${t('set_of_n').replace('{n}', r.set_member_count)}</span>` : '';
       // Phase 6.29: gift items get a "Gift from..." prefix so customers
       // immediately understand the extra ornament is a present, not an
@@ -13900,7 +13910,7 @@ async function exportAdminItemsCsv() {
         '', // season — not in snapshot, intentional
         typeof r.euros === 'number' ? r.euros.toFixed(2) : '',
         // Phase 6.26: explicit qty + set indicator
-        r.is_set ? r.set_member_count : 1,
+        orderLineQty(item, r).pieces,   // Phase 7.24
         r.is_set ? 'Y' : ''
       ]);
     }
@@ -16537,6 +16547,36 @@ function pdfPaymentLabel(o) {
 }
 
 // ─── ORDER CONFIRMATION PDF ───
+// Phase 7.24: item rows of the order confirmation and the invoice.
+// The price column is the line total, so it adds up to the subtotal, and the
+// item name says how a line of several was reached.
+function pdfOrderItemRows(o) {
+  return visibleItemsForCustomer(o).map(i => {
+    const r = resolveOrderItem(i);
+    const { times, pieces } = orderLineQty(i, r);
+    if (r.is_gift) {
+      return [
+        'GIFT',
+        `${t('gift_receipt_prefix')} ${r.name}`,
+        splitByLang(r.color, lang) || '',
+        splitByLang(r.height, lang) || '',
+        String(pieces),
+        'FREE'
+      ];
+    }
+    const name = (r.is_set ? `${r.name} (Set of ${r.set_member_count})` : r.name)
+      + (times > 1 ? ` (${times} x €${(r.euros || 0).toFixed(2)})` : '');
+    return [
+      r.style,
+      name,
+      splitByLang(r.color, lang) || '',
+      splitByLang(r.height, lang) || '',
+      String(pieces),
+      `€${((r.euros || 0) * times).toFixed(2)}`
+    ];
+  });
+}
+
 async function generateOrderConfirmationPdf(orderDbId) {
   const o = await fetchOrderForPdf(orderDbId);
   if (!o) { alert('Could not load order data.'); return; }
@@ -16545,6 +16585,7 @@ async function generateOrderConfirmationPdf(orderDbId) {
   const leftMargin = 15;
   const rightMargin = 210 - 15;
   let y = drawPdfHeader(doc);
+  drawPdfSender(doc, rightMargin);   // Phase 7.24
 
   // Title + right-aligned order meta
   doc.setTextColor(...PDF_BRAND.ink);
@@ -16606,29 +16647,8 @@ async function generateOrderConfirmationPdf(orderDbId) {
 
   // Items table — Phase 6.26: resolve via denormalized snapshot, add Qty column
   // Phase 6.29: gift rows display with the "Gift from..." prefix and FREE
-  const items = visibleItemsForCustomer(o).map(i => {
-    const r = resolveOrderItem(i);
-    const qty = r.is_set ? r.set_member_count : 1;
-    if (r.is_gift) {
-      return [
-        'GIFT',
-        `${t('gift_receipt_prefix')} ${r.name}`,
-        splitByLang(r.color, lang) || '',
-        splitByLang(r.height, lang) || '',
-        String(qty),
-        'FREE'
-      ];
-    }
-    const nameWithSetTag = r.is_set ? `${r.name} (Set of ${r.set_member_count})` : r.name;
-    return [
-      r.style,
-      nameWithSetTag,
-      splitByLang(r.color, lang) || '',
-      splitByLang(r.height, lang) || '',
-      String(qty),
-      `€${(r.euros || 0).toFixed(2)}`
-    ];
-  });
+  // Phase 7.24: same rows as the invoice, so quantity and line total agree.
+  const items = pdfOrderItemRows(o);
   doc.autoTable({
     startY: y,
     head: [['Style #', 'Item', 'Color', 'Height', 'Qty', 'Price']],
@@ -16725,11 +16745,11 @@ function buildInvoicesPdf(orders) {
   return doc;
 }
 
-// Phase 7.23: who is sending the invoice, in the free space to the right of
-// the letterhead, so no invoice gets longer. Same settings as the customs
+// Phase 7.23: who is sending this (invoice and order confirmation), in the free
+// space to the right of the letterhead, so no document gets longer. Same settings as the customs
 // declaration (Admin > Customs Settings), so the two always agree. Draws
 // nothing when no address is saved.
-function drawInvoiceSender(doc, rightMargin) {
+function drawPdfSender(doc, rightMargin) {
   const s = siteSettings;
   const address = String(s.customsSenderAddress || '').split('\n').map(x => x.trim()).filter(Boolean);
   if (!address.length) return;
@@ -16748,7 +16768,7 @@ function drawInvoice(doc, o) {
   const leftMargin = 15;
   const rightMargin = 210 - 15;
   let y = drawPdfHeader(doc);
-  drawInvoiceSender(doc, rightMargin);
+  drawPdfSender(doc, rightMargin);
 
   // Title + meta
   doc.setTextColor(...PDF_BRAND.ink);
@@ -16808,35 +16828,7 @@ function drawInvoice(doc, o) {
 
   // Items table — Phase 6.26: resolve via denormalized snapshot, add Qty column
   // Phase 6.29: gift rows display with the "Gift from..." prefix and FREE
-  const items = visibleItemsForCustomer(o).map(i => {
-    const r = resolveOrderItem(i);
-    // Phase 7.23: count the line's quantity. It printed 1 however many were
-    // ordered, while the subtotal charged for all of them. The price column is
-    // now the line total, so the column adds up to the subtotal, and the item
-    // says how it was reached.
-    const times = Math.max(1, Number(i.quantity) || 1);
-    const qty = (r.is_set ? r.set_member_count : 1) * times;
-    if (r.is_gift) {
-      return [
-        'GIFT',
-        `${t('gift_receipt_prefix')} ${r.name}`,
-        splitByLang(r.color, lang) || '',
-        splitByLang(r.height, lang) || '',
-        String(qty),
-        'FREE'
-      ];
-    }
-    const nameWithSetTag = (r.is_set ? `${r.name} (Set of ${r.set_member_count})` : r.name)
-      + (times > 1 ? ` (${times} x €${(r.euros || 0).toFixed(2)})` : '');
-    return [
-      r.style,
-      nameWithSetTag,
-      splitByLang(r.color, lang) || '',
-      splitByLang(r.height, lang) || '',
-      String(qty),
-      `€${((r.euros || 0) * times).toFixed(2)}`
-    ];
-  });
+  const items = pdfOrderItemRows(o);
   doc.autoTable({
     startY: y,
     head: [['Style #', 'Item', 'Color', 'Height', 'Qty', 'Price']],
@@ -16912,7 +16904,10 @@ function drawInvoice(doc, o) {
   doc.setLineWidth(0.5);
   doc.line(labelX, y + 2, valX, y + 2);
   y += 3;
-  totalLine('Total Due:', final, { bold: true });
+  // Phase 7.24: payment is always taken in advance (T&Cs rule 4), so an order
+  // that is paid or already shipped owes nothing. Its invoice must not ask.
+  const isPaid = o.status === 'paid' || o.status === 'shipped';
+  totalLine(isPaid ? 'Total:' : 'Total Due:', final, { bold: true });
 
   // Admin pricing notes (if any)
   if (o.pricing_notes) {
@@ -16938,17 +16933,14 @@ function drawInvoice(doc, o) {
   // is never too short or too tall for what's in it.
   doc.setFont('times', 'normal');
   doc.setFontSize(10);
-  const sentence = ` Please remit payment via PayPal to ${BRAND_PAYPAL_EMAIL} for €${final.toFixed(2)}.`;
+  const sentence = isPaid ? INVOICE_PAID_NOTE
+    : ` Please remit payment via PayPal to ${BRAND_PAYPAL_EMAIL} for €${final.toFixed(2)}.`;
   const sentenceLines = doc.splitTextToSize(sentence, textWidth);
   // Phase 7.19: the cancellation notice sits under the due-date line. It is
   // measured in the font it is drawn in, so a wrap is counted in the box.
   doc.setFont('times', 'bold');
   doc.setFontSize(10);
-  // Payment is taken in advance, so a shipped order has been paid. Its invoice
-  // copy keeps the due line it always had but must not threaten cancellation.
-  // Phase 7.21: the same goes for an order explicitly marked paid.
-  const noticeLines = (o.status === 'shipped' || o.status === 'paid')
-    ? [] : doc.splitTextToSize(PAYMENT_CANCEL_NOTICE, textWidth);
+  const noticeLines = isPaid ? [] : doc.splitTextToSize(PAYMENT_CANCEL_NOTICE, textWidth);
   // Heights in mm: title band 10, each wrapped line ~5, email line 6, spacer 2,
   // italic note 5, plus top/bottom padding.
   const topPad = 7;
@@ -16960,8 +16952,10 @@ function drawInvoice(doc, o) {
   // The first notice line fits in the room the box already had under the
   // due-date line, so the box only grows if the notice wraps. An invoice that
   // fit on one page before still does.
-  const contentH = topPad + 3 + sentenceLines.length * lineH + emailLineH + spacerH + footnoteH
-    + Math.max(0, noticeLines.length - 1) * lineH + bottomPad;
+  // Phase 7.24: a paid invoice holds one line, so its box is shorter.
+  const contentH = isPaid ? topPad + 3 + sentenceLines.length * lineH + bottomPad
+    : topPad + 3 + sentenceLines.length * lineH + emailLineH + spacerH + footnoteH
+      + Math.max(0, noticeLines.length - 1) * lineH + bottomPad;
   // Phase 7.19: the box and the sign-off under it go to a new page together
   // rather than being drawn past the bottom of this one. The sign-off's last
   // baseline is 4 mm gap + 10 mm below the box.
@@ -16975,7 +16969,7 @@ function drawInvoice(doc, o) {
   doc.setFont('times', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(...PDF_BRAND.navy);
-  doc.text('Payment Instructions', leftMargin + innerPadX, y + topPad);
+  doc.text(isPaid ? 'Payment' : 'Payment Instructions', leftMargin + innerPadX, y + topPad);
 
   // Sentence (wraps naturally)
   let lineY = y + topPad + 7;
@@ -16992,7 +16986,7 @@ function drawInvoice(doc, o) {
   doc.setFont('times', 'italic');
   doc.setFontSize(9);
   doc.setTextColor(...PDF_BRAND.muted);
-  doc.text(PAYMENT_DUE_NOTICE, leftMargin + innerPadX, lineY);
+  if (!isPaid) doc.text(PAYMENT_DUE_NOTICE, leftMargin + innerPadX, lineY);
   // Phase 7.19: what happens if the deadline is missed. Bold and in full ink,
   // not the muted footnote style, so it reads as a notice.
   lineY += lineH + 1;
