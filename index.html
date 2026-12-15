@@ -1031,6 +1031,8 @@ body::before {
 .status-shipped { background: rgba(70,130,180,0.12); color: #2a5578; border: 1px solid rgba(70,130,180,0.3); }
 /* Phase 7.21: paid - teal, between approved's green and shipped's blue */
 .status-paid { background: rgba(32,128,120,0.12); color: #1f6b64; border: 1px solid rgba(32,128,120,0.3); }
+/* Phase 7.22: being packaged - violet, admin Orders tab only */
+.status-packaging { background: rgba(92,61,140,0.12); color: #4a3070; border: 1px solid rgba(92,61,140,0.3); }
 .status-cancelled { background: rgba(138,120,101,0.12); color: #8a7865; border: 1px solid rgba(138,120,101,0.3); }
 /* Phase 6.27: waitlisted — a soft amber/orange tone, distinct from pending's gold */
 .status-waitlisted { background: rgba(180,110,50,0.12); color: #a8642a; border: 1px solid rgba(180,110,50,0.3); }
@@ -4313,6 +4315,15 @@ body.pre-launch-mode .product-table tbody tr:hover { background: inherit; }
   letter-spacing: 0; font-weight: 400; font-size: 11px;
   color: var(--cream-dim);
 }
+
+/* Phase 7.22: the Being Packaged section stands out from the gold bands, and
+   says on its own header that customers do not see it. */
+#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-group-row[data-group="packaging"] > td { background: rgba(92,61,140,0.14); color: #4a3070; border-bottom-color: rgba(92,61,140,0.35); }
+#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-group-row[data-group="packaging"]:hover > td { background: rgba(92,61,140,0.22); }
+#adminOrders .admin-table:not(.admin-line-items-table) > tbody > tr.admin-group-row[data-group="packaging"] .admin-expand-chevron { color: #4a3070; }
+.packaging-admin-note { float: right; font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.packaging-pay { margin-top: 6px; font-family: 'DM Mono', monospace; font-size: 11px; line-height: 1.5; }
+.packaging-pay button { padding: 4px 0; background: none; border: 0; color: var(--gold-ink); font: inherit; text-decoration: underline; cursor: pointer; }
 
 /* Cancelled orders read red. Declared AFTER the zebra and hover rules: the
    base tint ties with them on specificity and wins on source order, and the
@@ -8820,6 +8831,14 @@ admin_lottery: "Lottery",
     flag_email: "⚠ Similar email", flag_address: "⚠ Same address",
     status_pending: "Pending", status_approved: "Approved", status_denied: "Denied",
     status_paid: "Paid",
+    // Phase 7.22: admin Orders tab only, never shown to a customer
+    status_packaging: "Being Packaged",
+    packaging_admin_only: "Only admins see this status",
+    packaging_not_paid: "Not paid",
+    packaging_mark_paid: "Mark paid",
+    packaging_needs_approved: "Only an Approved or Paid order can be set to Being Packaged.",
+    packaging_save_failed: "Being Packaged could not be updated: ",
+    packaging_load_failed: "Being Packaged could not be loaded. Those orders are listed under Approved or Paid for now. Reload to try again.",
     status_shipped: "Shipped", status_cancelled: "Cancelled",
     // Phase 7.8: orders table grouped into a section per status
     admin_orders_group_toggle_hint: "Click to collapse or expand this section",
@@ -10244,6 +10263,14 @@ admin_lottery: "Verlosung",
     flag_email: "⚠ Ähnliche E-Mail", flag_address: "⚠ Gleiche Adresse",
     status_pending: "Ausstehend", status_approved: "Aktiviert", status_denied: "Abgelehnt",
     status_paid: "Bezahlt",
+    // Phase 7.22: nur im Admin-Tab Bestellungen, nie für Kunden sichtbar
+    status_packaging: "Wird verpackt",
+    packaging_admin_only: "Nur Admins sehen diesen Status",
+    packaging_not_paid: "Nicht bezahlt",
+    packaging_mark_paid: "Als bezahlt markieren",
+    packaging_needs_approved: "Nur eine aktivierte oder bezahlte Bestellung kann auf Wird verpackt gesetzt werden.",
+    packaging_save_failed: "Wird verpackt konnte nicht aktualisiert werden: ",
+    packaging_load_failed: "Wird verpackt konnte nicht geladen werden. Diese Bestellungen stehen vorerst unter Aktiviert oder Bezahlt. Bitte neu laden.",
     status_shipped: "Versendet", status_cancelled: "Storniert",
     // Phase 7.8: Bestelltabelle nach Status in Abschnitte gruppiert
     admin_orders_group_toggle_hint: "Klicken, um diesen Abschnitt ein- oder auszuklappen",
@@ -10351,7 +10378,17 @@ let adminOrderSort = { col: 'order_id', dir: 'asc' };
 // Cancelled starts collapsed; once the admin opens it, it stays open for the
 // rest of the session.
 // ═══════════════════════════════════════════════════════════════════════
-const ADMIN_ORDER_STATUS_ORDER = ['pending', 'approved', 'paid', 'shipped', 'waitlisted', 'cancelled'];
+const ADMIN_ORDER_STATUS_ORDER = ['pending', 'approved', 'paid', 'packaging', 'shipped', 'waitlisted', 'cancelled'];
+// Phase 7.22: "Being Packaged" is NOT a value of orders.status. A customer can
+// read every column of their own orders row, so a status stored there would
+// reach their browser. It is a row in the admin-only table order_packaging,
+// and the order itself stays 'approved' or 'paid' underneath. Never write
+// 'packaging' to orders.status.
+//   adminOrderPackaging       ids of the orders that have a marker
+//   adminOrderPackagingState  'ready', 'missing' (phase7.22 SQL not run yet,
+//                             so the choice is not offered) or 'failed'
+let adminOrderPackaging = new Set();
+let adminOrderPackagingState = 'missing';
 let adminOrderGroupCollapsed = { cancelled: true };
 let adminOrderSearchQuery = '';
 
@@ -13034,7 +13071,9 @@ function updateBulkBar() {
 
 async function renderAdminOrders() {
   const el = document.getElementById('adminOrders');
+  const packagingLoad = loadOrderPackaging();   // Phase 7.22: never rejects
   const { data: orders, error: _ordErr } = await sb.from('orders').select('*, ' + ORDER_ITEMS_PROJECTION).order('created_at', { ascending: false });
+  await packagingLoad;
   if (_ordErr) {
     // A query error is NOT data loss — the orders are safe in the database.
     // Show the error instead of the empty state so it can never look like a wipe.
@@ -13123,10 +13162,15 @@ async function renderAdminOrders() {
     const lname = o.last_name || '';
     const name = (fname || lname) ? `${fname} ${lname}`.trim() : '—';
     const email = o.email || '—';
-    const currentStatus = o.status || 'pending';
+    // Phase 7.22: what the admin sees. o.status is still the stored status,
+    // and everything below that asks about invoices or payment keeps using it.
+    const currentStatus = adminOrderDisplayStatus(o);
     // Phase 6.27: include 'waitlisted' in admin status options
     // Phase 7.21: 'paid' sits between approved and shipped
-    const statusOptions = ['pending','approved','paid','shipped','waitlisted','cancelled']
+    // Phase 7.22: 'packaging' is offered only where it can be used
+    const canPackage = adminOrderPackagingState === 'ready' && ORDER_PACKAGING_FROM.includes(o.status);
+    const statusOptions = ['pending','approved','paid','packaging','shipped','waitlisted','cancelled']
+      .filter(s => s !== 'packaging' || canPackage || currentStatus === 'packaging')
       .map(s => `<option value="${s}"${s===currentStatus?' selected':''}>${t('status_'+s)||s}</option>`)
       .join('');
 
@@ -13263,6 +13307,7 @@ Ivonne and Mr. D`;
         <select class="admin-status-select" data-order-id="${o.id}" onchange="adminSetOrderStatus(this.dataset.orderId, this.value)" style="padding:6px 8px; background:var(--surface2); color:var(--cream); border:1px solid var(--line2); border-radius:4px; font-family:'DM Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.5px">
           ${statusOptions}
         </select>
+        ${currentStatus === 'packaging' ? renderPackagingPayment(o) : ''}
       </td>
     </tr>
     <tr id="expand-${o.id}" class="admin-details-row" data-group="${escapeHtml(groupStatus)}" data-status="${escapeHtml(currentStatus)}" style="display:none">
@@ -13390,7 +13435,7 @@ Ivonne and Mr. D`;
   // DB later) gets its own section appended at the end rather than vanishing.
   const orderBuckets = new Map(ADMIN_ORDER_STATUS_ORDER.map(s => [s, []]));
   for (const o of orders) {
-    const s = o.status || 'pending';
+    const s = adminOrderDisplayStatus(o);
     if (!orderBuckets.has(s)) orderBuckets.set(s, []);
     orderBuckets.get(s).push(o);
   }
@@ -13403,7 +13448,7 @@ Ivonne and Mr. D`;
       // data-search / data-expand-target: that keeps them invisible to the
       // search filter's row loop and out of the "N matches" count.
       const hdr = `<tr class="admin-group-row${collapsed ? '' : ' open'}" data-group="${escapeHtml(status)}" onclick="toggleAdminOrderGroup('${escapeHtml(status)}')" title="${escapeHtml(t('admin_orders_group_toggle_hint'))}">
-        <td colspan="8"><span class="admin-expand-chevron">▸</span> ${escapeHtml(label)} <span class="admin-group-count">(${list.length})</span></td>
+        <td colspan="8"><span class="admin-expand-chevron">▸</span> ${escapeHtml(label)} <span class="admin-group-count">(${list.length})</span>${status === 'packaging' ? `<span class="packaging-admin-note">${escapeHtml(t('packaging_admin_only'))}</span>` : ''}</td>
       </tr>`;
       return hdr + list.map((o, i) => renderOrderRow(o, status, collapsed, i % 2)).join('');
     }).join('');
@@ -13431,6 +13476,7 @@ Ivonne and Mr. D`;
     <input id="adminOrderSearch" type="text" oninput="filterAdminOrders(this.value)" placeholder="Search orders — ID, name, email…" style="flex:1;min-width:240px;max-width:420px;padding:9px 12px;background:var(--surface2);color:var(--cream);border:1px solid var(--line2);border-radius:4px;font-size:13px">
     <span id="adminOrderSearchCount" style="font-size:12px;color:var(--cream-dim)"></span>
   </div>
+  ${adminOrderPackagingState === 'failed' ? `<div role="alert" style="margin-bottom:12px;padding:10px 14px;border:1px solid #8b2a2a;border-radius:4px;color:#8b2a2a;font-size:14px">${escapeHtml(t('packaging_load_failed'))}</div>` : ''}
   <div class="admin-table-wrap"><table class="admin-table"><thead><tr>
     ${sortHdr(t('col_order_id') || t('order_id_label'), 'order_id')}
     ${sortHdr(t('col_placed'), 'created_at')}
@@ -13717,9 +13763,92 @@ async function exportAdminItemsCsv() {
   downloadCsv(`glaserne-order-items-${today}.csv`, rows);
 }
 
+// ═══════════════════════════════════════════════════════════════════════
+// Phase 7.22: "Being Packaged", admins only
+// Which orders Ivonne is packing right now. Lives in order_packaging, never on
+// the order (see adminOrderPackaging above for why). Nothing here emails the
+// customer, and only adminMarkPackagingPaid() writes to the order, because
+// that is what its button says it does.
+// ═══════════════════════════════════════════════════════════════════════
+const ORDER_PACKAGING_FROM = ['approved', 'paid'];
+
+async function loadOrderPackaging() {
+  try {
+    const { data, error } = await sb.from('order_packaging').select('order_id');
+    if (!error) {
+      adminOrderPackaging = new Set((data || []).map(r => r.order_id));
+      adminOrderPackagingState = 'ready';
+      return;
+    }
+    adminOrderPackaging = new Set();
+    // The table does not exist until phase7.22-being-packaged.sql has run.
+    if (error.code === '42P01' || error.code === 'PGRST205') { adminOrderPackagingState = 'missing'; return; }
+    console.warn('[orders] packaging markers failed to load', error);
+  } catch (e) {
+    adminOrderPackaging = new Set();
+    console.warn('[orders] packaging markers failed to load', e);
+  }
+  adminOrderPackagingState = 'failed';
+}
+
+// The status the admin Orders tab shows. A marker only counts while the order
+// is approved or paid, so a leftover one can never hide that an order has
+// shipped or been cancelled.
+function adminOrderDisplayStatus(o) {
+  const stored = o.status || 'pending';
+  return (adminOrderPackaging.has(o.id) && ORDER_PACKAGING_FROM.includes(stored)) ? 'packaging' : stored;
+}
+
+// Under the dropdown of an order being packaged: is it paid? The dropdown
+// cannot say so any more, and it decides whether the parcel may leave.
+function renderPackagingPayment(o) {
+  if (o.status === 'paid') return `<div class="packaging-pay" style="color:#1f6b64">${escapeHtml(t('status_paid'))}</div>`;
+  const btn = hasCapability('can_edit_orders')
+    ? ` <button type="button" onclick="adminMarkPackagingPaid('${o.id}')">${escapeHtml(t('packaging_mark_paid'))}</button>` : '';
+  return `<div class="packaging-pay" style="color:#8b2a2a">${escapeHtml(t('packaging_not_paid'))}${btn}</div>`;
+}
+
+async function startOrderPackaging(orderDbId) {
+  // Ask the database, not the screen: another admin may have shipped or
+  // cancelled this order since the table was drawn.
+  const { data: o, error: readErr } = await sb.from('orders').select('status').eq('id', orderDbId).single();
+  if (readErr || !o) alert(t('packaging_save_failed') + (readErr?.message || ''));
+  else if (!ORDER_PACKAGING_FROM.includes(o.status)) alert(t('packaging_needs_approved'));
+  else {
+    const { error } = await sb.from('order_packaging')
+      .upsert({ order_id: orderDbId }, { onConflict: 'order_id', ignoreDuplicates: true });
+    if (error) alert(t('packaging_save_failed') + error.message);
+  }
+  await renderAdminOrders();
+}
+
+// Takes the marker off. Returns false, after telling the admin, if it failed.
+async function clearOrderPackaging(orderDbId) {
+  if (adminOrderPackagingState === 'missing') return true;
+  const { error } = await sb.from('order_packaging').delete().eq('order_id', orderDbId);
+  if (!error) { adminOrderPackaging.delete(orderDbId); return true; }
+  alert(t('packaging_save_failed') + error.message);
+  return false;
+}
+
+// Payment came in while the order is on the packing table: mark it paid and
+// leave it in Being Packaged. No email, same as choosing Paid.
+async function adminMarkPackagingPaid(orderDbId) {
+  if (!sb || !orderDbId) return;
+  if (!requireCapability('can_edit_orders')) return;
+  const { data, error } = await sb.from('orders').update({ status: 'paid' })
+    .eq('id', orderDbId).eq('status', 'approved').select('id');
+  if (error) alert('Failed to update order status: ' + error.message);
+  else if (!data || !data.length) alert('This order was not changed. It may have been updated by someone else.');
+  await renderAdminOrders();
+}
+
 async function adminSetOrderStatus(orderDbId, newStatus) {
   if (!sb || !orderDbId) return;
   if (!requireCapability('can_edit_orders')) return;  // Phase 6.56a
+  // Phase 7.22: sets the admin-only marker. Must return here: 'packaging' is
+  // never written to the order itself.
+  if (newStatus === 'packaging') return startOrderPackaging(orderDbId);
   // Phase 6.28: branching for cancellation. Open the reason modal which
   // captures admin's optional explanation and lets them choose whether
   // to email the customer. Modal handler does the actual update + email.
@@ -13734,12 +13863,29 @@ async function adminSetOrderStatus(orderDbId, newStatus) {
     openShipModal(orderDbId);
     return;
   }
+  // Phase 7.22: leaving Being Packaged for the status the order already has
+  // underneath only takes the marker off. The order is not written, and the
+  // customer is not emailed about a change that did not happen.
+  if (adminOrderPackaging.has(orderDbId)) {
+    const { data: cur, error: curErr } = await sb.from('orders').select('status').eq('id', orderDbId).single();
+    if (curErr || !cur) {
+      alert('Failed to update order status: ' + (curErr?.message || ''));
+      await renderAdminOrders();
+      return;
+    }
+    if (cur.status === newStatus) {
+      await clearOrderPackaging(orderDbId);
+      await renderAdminOrders();
+      return;
+    }
+  }
   const { error } = await sb.from('orders').update({ status: newStatus }).eq('id', orderDbId);
   if (error) {
     alert('Failed to update order status: ' + error.message);
     await renderAdminOrders();
     return;
   }
+  await clearOrderPackaging(orderDbId);
   await renderAdminOrders();
   // Phase 7.21: marking an order paid is bookkeeping and sends nothing. The
   // send-email function has no wording for 'paid' and would fall back to its
@@ -13946,6 +14092,7 @@ async function doShipOrder(sendEmail) {
   // — and we want to control re-render timing relative to email send)
   document.getElementById('shipOrderModal').classList.remove('show');
   _shipModalContext = { orderDbId: null, isEdit: false, originalStatus: null, hadShippedAt: false };
+  await clearOrderPackaging(ctx.orderDbId);   // Phase 7.22: shipped, so no longer being packaged
   await renderAdminOrders();
   if (sendEmail) {
     sendEmailNotification('order_shipped', { orderId: ctx.orderDbId });
@@ -15529,6 +15676,7 @@ async function doAdminCancel(sendEmail) {
   if (sendEmail) {
     sendEmailNotification('order_cancelled_by_admin', { orderId: orderDbId });
   }
+  await clearOrderPackaging(orderDbId);   // Phase 7.22
   // Re-render the orders table so the new state shows
   await renderAdminOrders();
 }
